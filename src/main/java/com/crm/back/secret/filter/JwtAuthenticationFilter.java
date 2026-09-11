@@ -2,7 +2,6 @@ package com.crm.back.secret.filter;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 import com.crm.back.config.exception.ErrorResponse;
 import com.crm.back.data.entity.Member;
