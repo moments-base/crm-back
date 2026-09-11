@@ -31,3 +31,14 @@ springdoc:
     operations-sorter: alpha
   api-docs:
     path: /api-docs
+
+oauth2:
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:google-client-id-placeholder}
+    client-secret: ${GOOGLE_CLIENT_SECRET:google-client-secret-placeholder}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/auth/google/callback}
+
+jwt:
+  secret: ${JWT_SECRET:crm-backend-secret-key-must-be-at-least-256-bits-long-for-hs256-crm-secret!}
+  access-token-expiration: 3600000    # 1 hour in ms
+  refresh-token-expiration: 604800000 # 7 days in ms

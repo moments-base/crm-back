@@ -1,4 +1,4 @@
-﻿.gradle/
+.gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
@@ -33,3 +33,6 @@ out/
 *.log
 .DS_Store
 Thumbs.db
+
+### Environment Variables ###
+.env

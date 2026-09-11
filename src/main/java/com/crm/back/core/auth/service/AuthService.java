@@ -1,0 +1,154 @@
+package com.crm.back.core.auth.service;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import com.crm.back.config.exception.EntityNotFoundException;
+import com.crm.back.config.exception.OAuthException;
+import com.crm.back.core.auth.dto.AuthResult;
+import com.crm.back.core.auth.dto.GoogleTokenResponse;
+import com.crm.back.core.auth.dto.GoogleUserInfo;
+import com.crm.back.core.auth.dto.UserResponse;
+import com.crm.back.data.entity.Member;
+import com.crm.back.data.entity.RefreshToken;
+import com.crm.back.data.entity.Role;
+import com.crm.back.data.repository.MemberRepository;
+import com.crm.back.data.repository.RefreshTokenRepository;
+import com.crm.back.core.auth.client.GoogleOAuthClient;
+import com.crm.back.secret.jwt.JwtTokenProvider;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class AuthService {
+
+    private final GoogleOAuthClient googleOAuthClient;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final MemberRepository memberRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    @Transactional
+    public AuthResult loginWithGoogle(String code, String redirectUri) {
+        log.info("Google 소셜 로그인 진행 중 (인가 코드 수신)");
+
+        // 1. Google 인가 코드로 토큰 교환
+        GoogleTokenResponse tokenResponse = googleOAuthClient.getGoogleToken(code, redirectUri);
+
+        // 2. Google 액세스 토큰으로 사용자 프로필 조회
+        GoogleUserInfo userInfo = googleOAuthClient.getGoogleUserInfo(tokenResponse.getAccessToken());
+
+        // 3. 기존 회원 조회 또는 신규 회원 생성
+        Member member = findOrCreateMember(userInfo);
+
+        // 4. JWT Access Token & Refresh Token 생성
+        String accessToken = jwtTokenProvider.generateAccessToken(member);
+        String refreshToken = jwtTokenProvider.generateRefreshToken(member);
+
+        // 5. DB에 Refresh Token 저장 (기존 토큰 갱신 또는 신규 등록)
+        saveOrUpdateRefreshToken(member, refreshToken);
+
+        log.info("Google 로그인 성공 - 회원: {} ({})", member.getName(), member.getEmail());
+        return AuthResult.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .user(UserResponse.from(member))
+                .build();
+    }
+
+    @Transactional
+    public AuthResult refreshToken(String refreshTokenValue) {
+        if (refreshTokenValue == null || refreshTokenValue.isBlank()) {
+            throw new OAuthException("Refresh Token이 존재하지 않습니다.");
+        }
+
+        if (!jwtTokenProvider.validateToken(refreshTokenValue)) {
+            throw new OAuthException("유효하지 않거나 손상된 Refresh Token입니다.");
+        }
+
+        RefreshToken refreshTokenEntity = refreshTokenRepository.findByToken(refreshTokenValue)
+                .orElseThrow(() -> new OAuthException("일치하는 Refresh Token을 찾을 수 없습니다. 다시 로그인해 주세요."));
+
+        if (refreshTokenEntity.isExpired()) {
+            refreshTokenRepository.delete(refreshTokenEntity);
+            throw new OAuthException("만료된 Refresh Token입니다. 다시 로그인해 주세요.");
+        }
+
+        Member member = refreshTokenEntity.getMember();
+
+        // 토큰 재발급 (Refresh Token 회전: Token Rotation)
+        String newAccessToken = jwtTokenProvider.generateAccessToken(member);
+        String newRefreshToken = jwtTokenProvider.generateRefreshToken(member);
+
+        LocalDateTime newExpiry = LocalDateTime.now().plusSeconds(jwtTokenProvider.getRefreshTokenExpiration() / 1000);
+        refreshTokenEntity.updateToken(newRefreshToken, newExpiry);
+
+        log.info("토큰 재발급 성공 - 회원: {}", member.getEmail());
+        return AuthResult.builder()
+                .accessToken(newAccessToken)
+                .refreshToken(newRefreshToken)
+                .user(UserResponse.from(member))
+                .build();
+    }
+
+    @Transactional
+    public void logout(String refreshTokenValue) {
+        if (refreshTokenValue != null && !refreshTokenValue.isBlank()) {
+            refreshTokenRepository.findByToken(refreshTokenValue)
+                    .ifPresent(refreshTokenRepository::delete);
+            log.info("로그아웃 완료 - Refresh Token 삭제");
+        }
+    }
+
+    public UserResponse getMemberById(UUID memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new EntityNotFoundException("회원을 찾을 수 없습니다. (ID: " + memberId + ")"));
+        return UserResponse.from(member);
+    }
+
+    private Member findOrCreateMember(GoogleUserInfo userInfo) {
+        return memberRepository.findByProviderAndProviderId("GOOGLE", userInfo.getSub())
+                .or(() -> memberRepository.findByEmail(userInfo.getEmail()))
+                .map(existingMember -> {
+                    existingMember.updateProfile(userInfo.getName(), userInfo.getPicture());
+                    return existingMember;
+                })
+                .orElseGet(() -> {
+                    String name = (userInfo.getName() != null && !userInfo.getName().isBlank())
+                            ? userInfo.getName()
+                            : "Google User";
+
+                    Member newMember = Member.builder()
+                            .email(userInfo.getEmail())
+                            .name(name)
+                            .picture(userInfo.getPicture())
+                            .provider("GOOGLE")
+                            .providerId(userInfo.getSub())
+                            .role(Role.ROLE_MEMBER)
+                            .build();
+                    return memberRepository.save(newMember);
+                });
+    }
+
+    private void saveOrUpdateRefreshToken(Member member, String refreshToken) {
+        LocalDateTime expiryDate = LocalDateTime.now().plusSeconds(jwtTokenProvider.getRefreshTokenExpiration() / 1000);
+
+        RefreshToken refreshTokenEntity = refreshTokenRepository.findByMember(member)
+                .map(existingToken -> {
+                    existingToken.updateToken(refreshToken, expiryDate);
+                    return existingToken;
+                })
+                .orElseGet(() -> RefreshToken.builder()
+                        .member(member)
+                        .token(refreshToken)
+                        .expiryDate(expiryDate)
+                        .build());
+
+        refreshTokenRepository.save(refreshTokenEntity);
+    }
+}

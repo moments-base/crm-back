@@ -44,11 +44,11 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
-    @Operation(summary = "고객 목록 조회", description = "전체 고객 목록 또는 특정 회사명으로 필터링된 고객 목록을 조회합니다.")
+    @Operation(summary = "고객 목록 조회", description = "전체 고객 목록 또는 특정 회사명/진행 단계로 필터링된 고객 목록을 조회합니다.")
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getCustomers(
             @Parameter(description = "특정 회사명으로 필터링 (선택 사항)", example = "넥스트소프트")
-            @RequestParam(required = false) String companyName
+            @RequestParam(name = "companyName", required = false) String companyName
     ) {
         List<CustomerResponse> result = customerService.getCustomers(companyName);
         return ResponseEntity.ok(result);
@@ -58,7 +58,7 @@ public class CustomerController {
     @ApiResponse(responseCode = "200", description = "고객 조회 성공")
     @ApiResponse(responseCode = "404", description = "고객을 찾을 수 없음")
     @GetMapping("/{id}")
-    public ResponseEntity<CustomerResponse> getCustomer(@PathVariable UUID id) {
+    public ResponseEntity<CustomerResponse> getCustomer(@PathVariable("id") UUID id) {
         CustomerResponse result = customerService.getCustomer(id);
         return ResponseEntity.ok(result);
     }
@@ -68,7 +68,7 @@ public class CustomerController {
     @ApiResponse(responseCode = "404", description = "고객을 찾을 수 없음")
     @PutMapping("/{id}")
     public ResponseEntity<CustomerResponse> updateCustomer(
-            @PathVariable UUID id,
+            @PathVariable("id") UUID id,
             @Valid @RequestBody CustomerUpdateRequest dto
     ) {
         CustomerResponse result = customerService.updateCustomer(id, dto);
@@ -79,7 +79,7 @@ public class CustomerController {
     @ApiResponse(responseCode = "204", description = "고객 삭제 성공")
     @ApiResponse(responseCode = "404", description = "고객을 찾을 수 없음")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCustomer(@PathVariable UUID id) {
+    public ResponseEntity<Void> deleteCustomer(@PathVariable("id") UUID id) {
         customerService.deleteCustomer(id);
         return ResponseEntity.noContent().build();
     }
