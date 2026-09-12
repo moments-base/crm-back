@@ -1,24 +1,22 @@
 package com.crm.back.config.exception;
 
 import lombok.Builder;
-import lombok.Getter;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-@Getter
 @Builder
-public class ErrorResponse {
-    private LocalDateTime timestamp;
-    private int status;
-    private String error;
-    private String message;
-    private List<FieldErrorDetail> fieldErrors;
-
-    @Getter
+public record ErrorResponse(
+        LocalDateTime timestamp,
+        int status,
+        String error,
+        String message,
+        List<FieldErrorDetail> fieldErrors
+) {
     @Builder
-    public static class FieldErrorDetail {
-        private String field;
-        private String reason;
+    public record FieldErrorDetail(
+            String field,
+            String reason
+    ) {
     }
 }

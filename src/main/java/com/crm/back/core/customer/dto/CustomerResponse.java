@@ -20,6 +20,12 @@ public class CustomerResponse {
     @Schema(description = "고객 고유 식별자 (UUID)")
     private UUID id;
 
+    @Schema(description = "소속 팀 고유 식별자 (UUID)")
+    private UUID teamId;
+
+    @Schema(description = "소속 팀 이름", example = "영업 1팀")
+    private String teamName;
+
     @Schema(description = "회사명", example = "넥스트소프트")
     private String companyName;
 
@@ -44,6 +50,8 @@ public class CustomerResponse {
     public static CustomerResponse from(Customer customer) {
         return CustomerResponse.builder()
                 .id(customer.getId())
+                .teamId(customer.getTeam() != null ? customer.getTeam().getId() : null)
+                .teamName(customer.getTeam() != null ? customer.getTeam().getName() : null)
                 .companyName(customer.getCompanyName())
                 .name(customer.getName())
                 .email(customer.getEmail())
@@ -54,3 +62,4 @@ public class CustomerResponse {
                 .build();
     }
 }
+

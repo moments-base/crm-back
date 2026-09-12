@@ -44,13 +44,15 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
-    @Operation(summary = "고객 목록 조회", description = "전체 고객 목록 또는 특정 회사명/진행 단계로 필터링된 고객 목록을 조회합니다.")
+    @Operation(summary = "고객 목록 조회", description = "전체 고객 목록 또는 특정 회사명/소속 팀으로 필터링된 고객 목록을 조회합니다.")
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getCustomers(
             @Parameter(description = "특정 회사명으로 필터링 (선택 사항)", example = "넥스트소프트")
-            @RequestParam(name = "companyName", required = false) String companyName
+            @RequestParam(name = "companyName", required = false) String companyName,
+            @Parameter(description = "특정 소속 팀 ID로 필터링 (선택 사항)")
+            @RequestParam(name = "teamId", required = false) UUID teamId
     ) {
-        List<CustomerResponse> result = customerService.getCustomers(companyName);
+        List<CustomerResponse> result = customerService.getCustomers(companyName, teamId);
         return ResponseEntity.ok(result);
     }
 

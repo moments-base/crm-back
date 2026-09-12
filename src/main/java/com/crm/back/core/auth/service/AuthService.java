@@ -12,8 +12,12 @@ import com.crm.back.core.auth.dto.UserResponse;
 import com.crm.back.data.entity.Member;
 import com.crm.back.data.entity.RefreshToken;
 import com.crm.back.data.entity.Role;
+import com.crm.back.data.entity.Team;
+import com.crm.back.data.entity.TeamMember;
 import com.crm.back.data.repository.MemberRepository;
 import com.crm.back.data.repository.RefreshTokenRepository;
+import com.crm.back.data.repository.TeamMemberRepository;
+import com.crm.back.data.repository.TeamRepository;
 import com.crm.back.core.auth.client.GoogleOAuthClient;
 import com.crm.back.secret.jwt.JwtTokenProvider;
 
@@ -32,6 +36,8 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final MemberRepository memberRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final TeamRepository teamRepository;
+    private final TeamMemberRepository teamMemberRepository;
 
     @Transactional
     public AuthResult loginWithGoogle(String code, String redirectUri) {
@@ -131,8 +137,26 @@ public class AuthService {
                             .providerId(userInfo.getSub())
                             .role(Role.ROLE_MEMBER)
                             .build();
-                    return memberRepository.save(newMember);
+                    Member savedMember = memberRepository.save(newMember);
+                    createDefaultTeamForMember(savedMember);
+                    return savedMember;
                 });
+    }
+
+    public Team createDefaultTeamForMember(Member member) {
+        Team defaultTeam = Team.builder()
+                .name(member.getName() + "의 기본 팀")
+                .build();
+        Team savedTeam = teamRepository.save(defaultTeam);
+
+        TeamMember teamMember = TeamMember.builder()
+                .member(member)
+                .team(savedTeam)
+                .build();
+        teamMemberRepository.save(teamMember);
+
+        log.info("회원 가입에 따른 기본 가상 팀 생성 완료 - Member: {}, Team: {}", member.getName(), savedTeam.getName());
+        return savedTeam;
     }
 
     private void saveOrUpdateRefreshToken(Member member, String refreshToken) {

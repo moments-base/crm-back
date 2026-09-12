@@ -1,5 +1,7 @@
 package com.crm.back.core.customer.dto;
 
+import java.util.UUID;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Builder;
@@ -23,7 +25,10 @@ public class CustomerRequest {
             String phone,
 
             @Schema(description = "고객 특이사항 및 메모", example = "제품 데모 시연 후 긍정적인 반응 보임")
-            String memo
+            String memo,
+
+            @Schema(description = "소속 팀 고유 식별자 (선택)")
+            UUID teamId
     ) {
     }
 
@@ -44,7 +49,11 @@ public class CustomerRequest {
             String phone,
 
             @Schema(description = "수정할 메모", example = "최종 제안서 전달 완료")
-            String memo
+            String memo,
+
+            @Schema(description = "수정할 소속 팀 고유 식별자 (선택)")
+            UUID teamId
     ) {
     }
 }
+

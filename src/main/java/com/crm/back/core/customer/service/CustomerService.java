@@ -8,7 +8,9 @@ import com.crm.back.core.customer.dto.CustomerRequest.CustomerCreateRequest;
 import com.crm.back.core.customer.dto.CustomerRequest.CustomerUpdateRequest;
 import com.crm.back.core.customer.dto.CustomerResponse;
 import com.crm.back.data.entity.Customer;
+import com.crm.back.data.entity.Team;
 import com.crm.back.data.repository.CustomerRepository;
+import com.crm.back.data.repository.TeamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +21,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final TeamRepository teamRepository;
 
     @Transactional
     public CustomerResponse createCustomer(CustomerCreateRequest request) {
+        Team team = null;
+        if (request.teamId() != null) {
+            team = teamRepository.findById(request.teamId())
+                    .orElseThrow(() -> new EntityNotFoundException("팀을 찾을 수 없습니다. (ID: " + request.teamId() + ")"));
+        }
+
         Customer customer = Customer.builder()
+                .team(team)
                 .name(request.name())
                 .companyName(request.companyName())
                 .email(request.email())
@@ -40,9 +50,15 @@ public class CustomerService {
         return CustomerResponse.from(customer);
     }
 
-    public List<CustomerResponse> getCustomers(String companyName) {
+    public List<CustomerResponse> getCustomers(String companyName, UUID teamId) {
         List<Customer> customers;
-        if (companyName != null && !companyName.isBlank()) {
+        if (teamId != null) {
+            if (companyName != null && !companyName.isBlank()) {
+                customers = customerRepository.findByTeamIdAndCompanyName(teamId, companyName);
+            } else {
+                customers = customerRepository.findByTeamId(teamId);
+            }
+        } else if (companyName != null && !companyName.isBlank()) {
             customers = customerRepository.findByCompanyName(companyName);
         } else {
             customers = customerRepository.findAll();
@@ -57,12 +73,19 @@ public class CustomerService {
         Customer customer = customerRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("고객을 찾을 수 없습니다. (ID: " + id + ")"));
 
+        Team team = customer.getTeam();
+        if (request.teamId() != null) {
+            team = teamRepository.findById(request.teamId())
+                    .orElseThrow(() -> new EntityNotFoundException("팀을 찾을 수 없습니다. (ID: " + request.teamId() + ")"));
+        }
+
         customer.update(
                 request.name(),
                 request.companyName(),
                 request.email(),
                 request.phone(),
-                request.memo()
+                request.memo(),
+                team
         );
         return CustomerResponse.from(customer);
     }
@@ -74,3 +97,4 @@ public class CustomerService {
         customerRepository.delete(customer);
     }
 }
+
