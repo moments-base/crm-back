@@ -11,7 +11,8 @@ public record GoogleLoginRequest(
         @Schema(description = "Google OAuth2 인가 코드 (Authorization Code)", example = "4/0AeanS0...")
         String code,
 
-        @Schema(description = "사용된 Redirect URI (미입력 시 기본 설정값 사용)", example = "http://localhost:3000/auth/callback")
+        @NotBlank(message = "리다이렉트 URI는 필수입니다.")
+        @Schema(description = "사용된 Redirect URI", example = "http://localhost:3000/auth/callback")
         String redirectUri
 ) {
 }

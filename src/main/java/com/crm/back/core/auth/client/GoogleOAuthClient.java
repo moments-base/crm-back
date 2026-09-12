@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 @Slf4j
 @Component
@@ -32,13 +34,14 @@ public class GoogleOAuthClient {
                 : defaultRedirectUri;
 
         try {
-            GoogleTokenResponse response = googleAuthFeignClient.getToken(
-                    code,
-                    clientId,
-                    clientSecret,
-                    effectiveRedirectUri,
-                    "authorization_code"
-            );
+            MultiValueMap<String, String> formParams = new LinkedMultiValueMap<>();
+            formParams.add("code", code);
+            formParams.add("client_id", clientId);
+            formParams.add("client_secret", clientSecret);
+            formParams.add("redirect_uri", effectiveRedirectUri);
+            formParams.add("grant_type", "authorization_code");
+
+            GoogleTokenResponse response = googleAuthFeignClient.getToken(formParams);
 
             if (response == null || response.getAccessToken() == null) {
                 throw new OAuthException("Google 토큰 응답이 유효하지 않습니다.");
