@@ -25,10 +25,10 @@ public class CustomerService {
         private final TeamRepository teamRepository;
 
         @Transactional
-        public void createCustomer(CustomerCreateRequest request) {
-                Team team = teamRepository.findById(request.teamId())
+        public void createCustomer(UUID teamId, CustomerCreateRequest request) {
+                Team team = teamRepository.findById(teamId)
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                                "팀을 찾을 수 없습니다. (ID: " + request.teamId() + ")"));
+                                                "팀을 찾을 수 없습니다. (ID: " + teamId + ")"));
 
                 Customer customer = Customer.builder()
                                 .team(team)

@@ -1,10 +1,7 @@
 package com.crm.back.core.customer.dto;
 
-import java.util.UUID;
-
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 
 public class CustomerRequest {
@@ -12,8 +9,6 @@ public class CustomerRequest {
         @Builder
         @Schema(description = "고객 등록 요청 DTO")
         public record CustomerCreateRequest(
-                        @NotNull(message = "소속 팀은 필수 입력 항목입니다.") @Schema(description = "소속 팀 고유 식별자 (UUID)") UUID teamId,
-
                         @NotBlank(message = "고객 이름은 필수 입력 항목입니다.") @Schema(description = "고객 이름", example = "홍길동") String name,
 
                         @Schema(description = "소속", example = "넥스트소프트") String affiliation,

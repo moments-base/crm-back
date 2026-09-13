@@ -96,14 +96,13 @@ class BackApplicationTests {
         // 1. Create Customer with affiliation
         Team team = teamRepository.save(Team.builder().name("영업 팀").build());
         CustomerCreateRequest customerReq = CustomerCreateRequest.builder()
-                .teamId(team.getId())
                 .name("김철수")
                 .affiliation("오픈CRM")
                 .email("chulsoo@opencrm.com")
                 .phoneNumber("010-1111-2222")
                 .summary("영업 담당자")
                 .build();
-        customerService.createCustomer(customerReq);
+        customerService.createCustomer(team.getId(), customerReq);
 
         // 2. Find Customer by Company Name
         List<CustomerListResponse> companyCustomers = customerService.getCustomers(team.getId());

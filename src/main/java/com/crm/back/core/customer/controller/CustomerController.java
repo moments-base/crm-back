@@ -39,8 +39,9 @@ public class CustomerController {
     @ApiResponse(responseCode = "201", description = "고객 등록 성공")
     @PostMapping
     public ResponseEntity<Void> createCustomer(
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody CustomerCreateRequest dto) {
-        customerService.createCustomer(dto);
+        customerService.createCustomer(teamId, dto);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
