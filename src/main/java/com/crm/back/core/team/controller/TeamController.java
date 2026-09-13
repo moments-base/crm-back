@@ -1,0 +1,33 @@
+package com.crm.back.core.team.controller;
+
+import java.util.List;
+
+import com.crm.back.core.team.dto.TeamResponse.MyTeamResponse;
+import com.crm.back.core.team.service.TeamService;
+import com.crm.back.data.entity.Member;
+import com.crm.back.secret.annotation.AuthMember;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "Team API", description = "팀 관리 API")
+@RestController
+@RequestMapping("/api/teams")
+@RequiredArgsConstructor
+public class TeamController {
+
+    private final TeamService teamService;
+
+    @Operation(summary = "내 소속 팀 목록 조회", description = "현재 로그인한 회원이 속한 팀 목록을 조회합니다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(responseCode = "401", description = "로그인 필요")
+    @GetMapping
+    public ResponseEntity<List<MyTeamResponse>> getMyTeams(@AuthMember Member member) {
+        return ResponseEntity.ok(teamService.getMyTeams(member));
+    }
+}

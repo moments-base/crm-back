@@ -1,5 +1,7 @@
 package com.crm.back.data.entity;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -7,6 +9,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -34,5 +37,18 @@ public class Team extends BaseEntity {
         if (name != null && !name.isBlank()) {
             this.name = name;
         }
+    }
+
+    @Builder.Default
+    @OneToMany(mappedBy = "team")
+    private List<Customer> customers = new ArrayList<>();
+
+    public void addCustomer(Customer customer) {
+        if (customer == null) {
+            return;
+        }
+
+        this.customers.add(customer);
+        customer.setTeam(this);
     }
 }

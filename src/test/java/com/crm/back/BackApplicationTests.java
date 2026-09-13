@@ -3,8 +3,11 @@ package com.crm.back;
 import com.crm.back.core.auth.service.AuthService;
 import com.crm.back.core.customer.dto.CustomerRequest.CustomerCreateRequest;
 import com.crm.back.core.customer.dto.CustomerRequest.CustomerUpdateRequest;
-import com.crm.back.core.customer.dto.CustomerResponse;
+import com.crm.back.core.customer.dto.CustomerResponse.CustomerDetailResponse;
+import com.crm.back.core.customer.dto.CustomerResponse.CustomerListResponse;
 import com.crm.back.core.customer.service.CustomerService;
+import com.crm.back.core.team.dto.TeamResponse.MyTeamResponse;
+import com.crm.back.core.team.service.TeamService;
 import com.crm.back.data.entity.Customer;
 import com.crm.back.data.entity.Member;
 import com.crm.back.data.entity.Role;
@@ -22,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,6 +37,9 @@ class BackApplicationTests {
 
     @Autowired
     private CustomerService customerService;
+
+    @Autowired
+    private TeamService teamService;
 
     @Autowired
     private MemberRepository memberRepository;
@@ -54,7 +61,9 @@ class BackApplicationTests {
     @DisplayName("Spring Data JPA Auditing 어노테이션 기반 BaseEntity 동작 검증")
     void testBaseEntityAuditing() throws InterruptedException {
         // 1. Create Customer
+        Team team = teamRepository.save(Team.builder().name("테스트 팀").build());
         Customer customer = Customer.builder()
+                .team(team)
                 .name("테스트 고객사")
                 .build();
 
@@ -71,7 +80,7 @@ class BackApplicationTests {
 
         // 3. Update Customer
         Thread.sleep(20);
-        saved.updateName("수정된 고객사");
+        saved.update("수정된 고객사", null, null, null, null);
         Customer updated = customerRepository.saveAndFlush(saved);
 
         // 4. Verify updatedAt updated, createdAt preserved
@@ -82,41 +91,42 @@ class BackApplicationTests {
 
     @Test
     @Transactional
-    @DisplayName("Customer CRUD 및 companyName 기반 동작 검증")
+    @DisplayName("Customer CRUD 및 affiliation 기반 동작 검증")
     void testCustomerCrud() {
-        // 1. Create Customer with companyName
+        // 1. Create Customer with affiliation
+        Team team = teamRepository.save(Team.builder().name("영업 팀").build());
         CustomerCreateRequest customerReq = CustomerCreateRequest.builder()
+                .teamId(team.getId())
                 .name("김철수")
-                .companyName("오픈CRM")
+                .affiliation("오픈CRM")
                 .email("chulsoo@opencrm.com")
-                .phone("010-1111-2222")
-                .memo("영업 담당자")
+                .phoneNumber("010-1111-2222")
+                .summary("영업 담당자")
                 .build();
-        CustomerResponse createdCustomer = customerService.createCustomer(customerReq);
-        assertThat(createdCustomer.getId()).isNotNull();
-        assertThat(createdCustomer.getCompanyName()).isEqualTo("오픈CRM");
-        assertThat(createdCustomer.getName()).isEqualTo("김철수");
+        customerService.createCustomer(customerReq);
 
         // 2. Find Customer by Company Name
-        List<CustomerResponse> companyCustomers = customerService.getCustomers("오픈CRM", null);
+        List<CustomerListResponse> companyCustomers = customerService.getCustomers(team.getId());
         assertThat(companyCustomers).hasSize(1);
-        assertThat(companyCustomers.get(0).getName()).isEqualTo("김철수");
+        assertThat(companyCustomers.get(0).name()).isEqualTo("김철수");
+        assertThat(companyCustomers.get(0).affiliation()).isEqualTo("오픈CRM");
+        UUID customerId = companyCustomers.get(0).id();
 
         // 3. Update Customer
         CustomerUpdateRequest updateCustomerReq = CustomerUpdateRequest.builder()
                 .name("김철수 수석")
-                .companyName("오픈CRM(주)")
+                .affiliation("오픈CRM(주)")
                 .email("chulsoo.kim@opencrm.com")
-                .phone("010-9999-8888")
-                .memo("승진")
+                .phoneNumber("010-9999-8888")
+                .summary("승진")
                 .build();
-        CustomerResponse updatedCustomer = customerService.updateCustomer(createdCustomer.getId(), updateCustomerReq);
-        assertThat(updatedCustomer.getName()).isEqualTo("김철수 수석");
-        assertThat(updatedCustomer.getCompanyName()).isEqualTo("오픈CRM(주)");
+        CustomerDetailResponse updatedCustomer = customerService.updateCustomer(team.getId(), customerId, updateCustomerReq);
+        assertThat(updatedCustomer.name()).isEqualTo("김철수 수석");
+        assertThat(updatedCustomer.affiliation()).isEqualTo("오픈CRM(주)");
 
         // 4. Delete Customer
-        customerService.deleteCustomer(createdCustomer.getId());
-        List<CustomerResponse> remainingCustomers = customerService.getCustomers("오픈CRM(주)", null);
+        customerService.deleteCustomer(team.getId(), customerId);
+        List<CustomerListResponse> remainingCustomers = customerService.getCustomers(team.getId());
         assertThat(remainingCustomers).isEmpty();
     }
 
@@ -172,35 +182,11 @@ class BackApplicationTests {
         assertThat(memberTeams).hasSize(2);
         assertThat(memberTeams).extracting(tm -> tm.getTeam().getName())
                 .containsExactlyInAnyOrder("영업 1팀", "글로벌 사업팀");
+
+        List<MyTeamResponse> myTeams = teamService.getMyTeams(savedMember);
+        assertThat(myTeams).extracting(MyTeamResponse::name)
+                .containsExactlyInAnyOrder("영업 1팀", "글로벌 사업팀");
     }
 
-    @Test
-    @Transactional
-    @DisplayName("Customer와 Team 연동 및 팀별 고객 조회 검증")
-    void testCustomerTeamAssociation() {
-        // 1. Create Team
-        Team team = teamRepository.save(Team.builder().name("전략기획팀").build());
-
-        // 2. Create Customer linked to Team
-        CustomerCreateRequest customerReq = CustomerCreateRequest.builder()
-                .name("강감찬")
-                .companyName("고려상사")
-                .email("gamchan@korea.com")
-                .phone("010-7777-8888")
-                .memo("전략 파트너사")
-                .teamId(team.getId())
-                .build();
-        CustomerResponse createdCustomer = customerService.createCustomer(customerReq);
-
-        assertThat(createdCustomer.getId()).isNotNull();
-        assertThat(createdCustomer.getTeamId()).isEqualTo(team.getId());
-        assertThat(createdCustomer.getTeamName()).isEqualTo("전략기획팀");
-
-        // 3. Search customers by Team
-        List<CustomerResponse> teamCustomers = customerService.getCustomers(null, team.getId());
-        assertThat(teamCustomers).hasSize(1);
-        assertThat(teamCustomers.get(0).getName()).isEqualTo("강감찬");
-        assertThat(teamCustomers.get(0).getTeamName()).isEqualTo("전략기획팀");
-    }
 }
 

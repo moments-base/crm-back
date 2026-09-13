@@ -16,6 +16,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "customers")
@@ -30,42 +31,31 @@ public class Customer extends BaseEntity {
     @Column(updatable = false, nullable = false, comment = "고객 고유 식별자")
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "team_id", comment = "소속 팀 식별자")
+    @Setter
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "team_id", nullable = false, comment = "소속 팀 식별자")
     private Team team;
 
-    @Column(comment = "회사명")
-    private String companyName;
-
-    @Column(nullable = false, comment = "고객/담당자 이름")
+    @Column(nullable = false, comment = "고객 이름")
     private String name;
+
+    @Column(comment = "고객 소속")
+    private String affiliation;
 
     @Column(comment = "이메일 주소")
     private String email;
 
-    @Column(comment = "휴대전화 번호")
-    private String phone;
+    @Column(comment = "전화번호")
+    private String phoneNumber;
 
-    @Column(columnDefinition = "TEXT", comment = "고객 특이사항 및 메모")
-    private String memo;
+    @Column(columnDefinition = "TEXT", comment = "고객 요약")
+    private String summary;
 
-    public void update(String name, String companyName, String email, String phone, String memo, Team team) {
+    public void update(String name, String affiliation, String email, String phoneNumber, String summary) {
         this.name = name;
-        this.companyName = companyName;
+        this.affiliation = affiliation;
         this.email = email;
-        this.phone = phone;
-        this.memo = memo;
-        if (team != null) {
-            this.team = team;
-        }
-    }
-
-    public void updateName(String name) {
-        this.name = name;
-    }
-
-    public void updateTeam(Team team) {
-        this.team = team;
+        this.phoneNumber = phoneNumber;
+        this.summary = summary;
     }
 }
-
