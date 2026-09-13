@@ -119,11 +119,6 @@ public class AuthService {
 
     private Member findOrCreateMember(GoogleUserInfo userInfo) {
         return memberRepository.findByProviderAndProviderId("GOOGLE", userInfo.getSub())
-                .or(() -> memberRepository.findByEmail(userInfo.getEmail()))
-                .map(existingMember -> {
-                    existingMember.updateProfile(userInfo.getName(), userInfo.getPicture());
-                    return existingMember;
-                })
                 .orElseGet(() -> {
                     String name = (userInfo.getName() != null && !userInfo.getName().isBlank())
                             ? userInfo.getName()

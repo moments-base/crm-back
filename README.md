@@ -1,6 +1,6 @@
 # B2B CRM Backend (mvp-back)
 
-Java 26, Spring Boot 4, Gradle, H2 Database, Lombok, SpringDoc OpenAPI 기반의 B2B CRM 백엔드 REST API 서버입니다.
+Java 26, Spring Boot 4, Gradle, PostgreSQL, Lombok, SpringDoc OpenAPI 기반의 B2B CRM 백엔드 REST API 서버입니다.
 
 ---
 
@@ -8,7 +8,7 @@ Java 26, Spring Boot 4, Gradle, H2 Database, Lombok, SpringDoc OpenAPI 기반의
 - Language: Java 26
 - Framework: Spring Boot 4.0.8
 - Build Tool: Gradle 9.7.1
-- Database: H2 In-Memory Database (`jdbc:h2:mem:crmdb`)
+- Database: PostgreSQL
 - Documentation: SpringDoc OpenAPI 3.0 (Swagger UI)
 - Libraries: Spring Data JPA, Lombok, Jackson, JJWT (io.jsonwebtoken)
 
@@ -46,10 +46,6 @@ src/main/java/com/crm/back/
 - 서버 주소: `http://localhost:8080`
 - **Swagger UI**: `http://localhost:8080/swagger-ui.html`
 - **OpenAPI 3.0 JSON**: `http://localhost:8080/api-docs`
-- **H2 콘솔**: `http://localhost:8080/h2-console`
-  - JDBC URL: `jdbc:h2:mem:crmdb`
-  - Username: `sa`
-  - Password: (빈 값)
 
 ---
 
