@@ -1,4 +1,4 @@
-package com.crm.back.data.entity;
+package com.crm.back.data.entity.basic;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

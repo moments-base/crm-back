@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 
 import com.crm.back.config.exception.ErrorResponse;
-import com.crm.back.data.entity.Member;
+import com.crm.back.data.entity.basic.Member;
 import com.crm.back.secret.jwt.JwtTokenProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;

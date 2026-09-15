@@ -1,6 +1,8 @@
-package com.crm.back.data.entity;
+package com.crm.back.data.entity.customer;
 
 import java.util.UUID;
+
+import com.crm.back.data.entity.basic.BaseEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,25 +18,30 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
-@Table(name = "team_members")
+@Table(name = "customer_memos")
 @Getter
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
-public class TeamMember extends BaseEntity {
+public class CustomerMemo extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(updatable = false, nullable = false, comment = "팀 멤버 매핑 식별자")
+    @Column(updatable = false, nullable = false, comment = "고객 메모 고유 식별자")
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "member_id", nullable = false, comment = "회원 식별자")
-    private Member member;
+    @Setter
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "customer_id", nullable = false, comment = "고객 식별자")
+    private Customer customer;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "team_id", nullable = false, comment = "팀 식별자")
-    private Team team;
+    @Column(nullable = false, columnDefinition = "TEXT", comment = "메모 내용")
+    private String content;
+
+    public void updateContent(String content) {
+        this.content = content;
+    }
 }

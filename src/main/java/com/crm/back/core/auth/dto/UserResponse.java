@@ -3,8 +3,8 @@ package com.crm.back.core.auth.dto;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import com.crm.back.data.entity.Member;
-import com.crm.back.data.entity.Role;
+import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.basic.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

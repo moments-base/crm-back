@@ -2,7 +2,7 @@ package com.crm.back.core.team.dto;
 
 import java.util.UUID;
 
-import com.crm.back.data.entity.Team;
+import com.crm.back.data.entity.basic.Team;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 

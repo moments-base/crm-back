@@ -1,8 +1,10 @@
-package com.crm.back.data.entity;
+package com.crm.back.data.entity.basic;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import com.crm.back.data.entity.customer.Customer;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

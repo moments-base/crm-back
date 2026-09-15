@@ -2,8 +2,8 @@ package com.crm.back.secret.resolver;
 
 import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.config.exception.OAuthException;
-import com.crm.back.data.entity.Member;
-import com.crm.back.data.entity.Role;
+import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.basic.Role;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.filter.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletRequest;

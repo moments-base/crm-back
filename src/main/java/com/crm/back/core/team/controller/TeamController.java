@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.crm.back.core.team.dto.TeamResponse.MyTeamResponse;
 import com.crm.back.core.team.service.TeamService;
-import com.crm.back.data.entity.Member;
+import com.crm.back.data.entity.basic.Member;
 import com.crm.back.secret.annotation.AuthMember;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

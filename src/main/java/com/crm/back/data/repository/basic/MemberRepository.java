@@ -1,9 +1,9 @@
-package com.crm.back.data.repository;
+package com.crm.back.data.repository.basic;
 
 import java.util.Optional;
 import java.util.UUID;
 
-import com.crm.back.data.entity.Member;
+import com.crm.back.data.entity.basic.Member;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

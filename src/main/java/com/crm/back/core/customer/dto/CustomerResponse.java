@@ -1,9 +1,10 @@
 package com.crm.back.core.customer.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
-import com.crm.back.data.entity.Customer;
+import com.crm.back.data.entity.customer.Customer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
@@ -46,10 +47,6 @@ public class CustomerResponse {
     public record CustomerDetailResponse(
             @Schema(description = "고객 고유 식별자 (UUID)") UUID id,
 
-            @Schema(description = "소속 팀 고유 식별자 (UUID)") UUID teamId,
-
-            @Schema(description = "소속 팀 이름", example = "영업 1팀") String teamName,
-
             @Schema(description = "고객 이름", example = "홍길동") String name,
 
             @Schema(description = "소속", example = "넥스트소프트") String affiliation,
@@ -60,19 +57,22 @@ public class CustomerResponse {
 
             @Schema(description = "고객 요약", example = "B2B 솔루션 도입 검토") String summary,
 
+            @Schema(description = "고객 메모 목록") List<CustomerMemoResponse> memos,
+
             @Schema(description = "생성일시") LocalDateTime createdAt,
 
             @Schema(description = "수정일시") LocalDateTime updatedAt) {
         public static CustomerDetailResponse from(Customer customer) {
             return CustomerDetailResponse.builder()
                     .id(customer.getId())
-                    .teamId(customer.getTeam().getId())
-                    .teamName(customer.getTeam().getName())
                     .name(customer.getName())
                     .affiliation(customer.getAffiliation())
                     .email(customer.getEmail())
                     .phoneNumber(customer.getPhoneNumber())
                     .summary(customer.getSummary())
+                    .memos(customer.getMemos().stream()
+                            .map(CustomerMemoResponse::from)
+                            .toList())
                     .createdAt(customer.getCreatedAt())
                     .updatedAt(customer.getUpdatedAt())
                     .build();

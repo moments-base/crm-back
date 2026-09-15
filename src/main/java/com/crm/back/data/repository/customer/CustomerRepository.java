@@ -1,10 +1,10 @@
-package com.crm.back.data.repository;
+package com.crm.back.data.repository.customer;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.crm.back.data.entity.Customer;
+import com.crm.back.data.entity.customer.Customer;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

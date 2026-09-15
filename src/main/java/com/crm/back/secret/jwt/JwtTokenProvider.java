@@ -5,8 +5,8 @@ import java.util.Date;
 import java.util.UUID;
 import javax.crypto.SecretKey;
 
-import com.crm.back.data.entity.Member;
-import com.crm.back.data.entity.Role;
+import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.basic.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;

@@ -6,7 +6,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-import com.crm.back.data.entity.Role;
+import com.crm.back.data.entity.basic.Role;
 
 /**
  * 인증된 회원 정보를 컨트롤러 메서드 매개변수(Member)에 주입하는 어노테이션입니다.

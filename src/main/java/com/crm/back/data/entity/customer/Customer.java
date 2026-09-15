@@ -1,7 +1,13 @@
-package com.crm.back.data.entity;
+package com.crm.back.data.entity.customer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
+import com.crm.back.data.entity.basic.BaseEntity;
+import com.crm.back.data.entity.basic.Team;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -10,6 +16,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -51,11 +59,34 @@ public class Customer extends BaseEntity {
     @Column(columnDefinition = "TEXT", comment = "고객 요약")
     private String summary;
 
+    @Builder.Default
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("createdAt DESC")
+    private List<CustomerMemo> memos = new ArrayList<>();
+
     public void update(String name, String affiliation, String email, String phoneNumber, String summary) {
         this.name = name;
         this.affiliation = affiliation;
         this.email = email;
         this.phoneNumber = phoneNumber;
         this.summary = summary;
+    }
+
+    public void addMemo(CustomerMemo memo) {
+        if (memo == null) {
+            return;
+        }
+
+        this.memos.add(memo);
+        memo.setCustomer(this);
+    }
+
+    public void removeMemo(CustomerMemo memo) {
+        if (memo == null) {
+            return;
+        }
+
+        this.memos.remove(memo);
+        memo.setCustomer(null);
     }
 }
