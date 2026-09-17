@@ -1,0 +1,85 @@
+package com.crm.back.core.sale.controller;
+
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+
+import com.crm.back.core.sale.dto.SaleRequest.Create;
+import com.crm.back.core.sale.dto.SaleRequest.Update;
+import com.crm.back.core.sale.dto.SaleResponse;
+import com.crm.back.core.sale.service.SaleService;
+import com.crm.back.data.entity.customer.SaleStatus;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "Sale API", description = "영업 기회 관리 API")
+@RestController
+@RequestMapping("/api/sales")
+@RequiredArgsConstructor
+public class SaleController {
+
+    private final SaleService saleService;
+
+    @Operation(summary = "영업 기회 등록")
+    @ApiResponse(responseCode = "201", description = "등록 성공")
+    @PostMapping
+    public ResponseEntity<SaleResponse> create(
+            @RequestParam UUID teamId,
+            @Valid @RequestBody Create request
+    ) {
+        SaleResponse response = saleService.create(teamId, request);
+        return ResponseEntity.created(URI.create("/api/sales/" + response.id())).body(response);
+    }
+
+    @Operation(summary = "영업 기회 목록 조회", description = "status를 전달하면 해당 영업 단계만 조회합니다.")
+    @GetMapping
+    public ResponseEntity<List<SaleResponse>> getAll(
+            @RequestParam UUID teamId,
+            @RequestParam(required = false) SaleStatus status
+    ) {
+        return ResponseEntity.ok(saleService.getAll(teamId, status));
+    }
+
+    @Operation(summary = "영업 기회 단건 조회")
+    @GetMapping("/{saleId}")
+    public ResponseEntity<SaleResponse> get(
+            @PathVariable UUID saleId,
+            @RequestParam UUID teamId
+    ) {
+        return ResponseEntity.ok(saleService.get(teamId, saleId));
+    }
+
+    @Operation(summary = "영업 기회 수정")
+    @PutMapping("/{saleId}")
+    public ResponseEntity<SaleResponse> update(
+            @PathVariable UUID saleId,
+            @RequestParam UUID teamId,
+            @Valid @RequestBody Update request
+    ) {
+        return ResponseEntity.ok(saleService.update(teamId, saleId, request));
+    }
+
+    @Operation(summary = "영업 기회 삭제")
+    @ApiResponse(responseCode = "204", description = "삭제 성공")
+    @DeleteMapping("/{saleId}")
+    public ResponseEntity<Void> delete(
+            @PathVariable UUID saleId,
+            @RequestParam UUID teamId
+    ) {
+        saleService.delete(teamId, saleId);
+        return ResponseEntity.noContent().build();
+    }
+}

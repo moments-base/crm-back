@@ -1,5 +1,6 @@
 package com.crm.back.core.customer.controller;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.crm.back.core.customer.dto.CustomerMemoRequest.Create;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -28,6 +30,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class CustomerMemoController {
 
     private final CustomerMemoService customerMemoService;
+
+    @Operation(summary = "고객 메모 목록 조회", description = "특정 고객의 메모를 최신 작성 순으로 조회합니다.")
+    @GetMapping
+    public ResponseEntity<List<CustomerMemoResponse>> getAll(
+            @PathVariable UUID customerId,
+            @RequestParam UUID teamId
+    ) {
+        return ResponseEntity.ok(customerMemoService.getAll(teamId, customerId));
+    }
 
     @Operation(summary = "고객 메모 등록")
     @PostMapping

@@ -57,8 +57,6 @@ public class CustomerResponse {
 
             @Schema(description = "고객 요약", example = "B2B 솔루션 도입 검토") String summary,
 
-            @Schema(description = "고객 메모 목록") List<CustomerMemoResponse> memos,
-
             @Schema(description = "생성일시") LocalDateTime createdAt,
 
             @Schema(description = "수정일시") LocalDateTime updatedAt) {
@@ -70,9 +68,6 @@ public class CustomerResponse {
                     .email(customer.getEmail())
                     .phoneNumber(customer.getPhoneNumber())
                     .summary(customer.getSummary())
-                    .memos(customer.getMemos().stream()
-                            .map(CustomerMemoResponse::from)
-                            .toList())
                     .createdAt(customer.getCreatedAt())
                     .updatedAt(customer.getUpdatedAt())
                     .build();

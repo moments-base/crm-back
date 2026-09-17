@@ -77,6 +77,8 @@ public class AuthController {
                     @Header(name = HttpHeaders.SET_COOKIE, description = "refreshToken=<New Refresh Token>; HttpOnly; Path=/; SameSite=Lax", schema = @Schema(type = "string"))
             }
     )
+    @ApiResponse(responseCode = "401", description = "Refresh Token 누락 또는 유효하지 않음")
+    @ApiResponse(responseCode = "403", description = "Refresh Token 만료")
     @PostMapping("/refresh")
     public ResponseEntity<UserResponse> refresh(
             @CookieValue(name = CookieUtils.REFRESH_TOKEN_COOKIE_NAME, required = false) String refreshToken

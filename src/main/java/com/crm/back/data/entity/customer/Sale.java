@@ -1,5 +1,7 @@
 package com.crm.back.data.entity.customer;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +28,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "sales")
@@ -41,12 +44,31 @@ public class Sale extends BaseEntity {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "team_id", nullable = false, comment = "소속 팀 식별자")
+    @JoinColumn(name = "team_id", nullable = false, updatable = false, comment = "소속 팀 식별자")
     private Team team;
 
+    @Setter
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "customer_id", nullable = false, comment = "고객 식별자")
     private Customer customer;
+
+    @Column(nullable = false, comment = "영업 기회명")
+    private String title;
+
+    @Column(nullable = false, precision = 19, scale = 2, comment = "예상 계약 금액")
+    private BigDecimal amount;
+
+    @Column(nullable = false, length = 3, comment = "통화 코드")
+    @Builder.Default
+    private String currency = "KRW";
+
+    @Column(nullable = false, comment = "마감 예정일")
+    private LocalDate deadline;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, comment = "영업 우선순위")
+    @Builder.Default
+    private SalePriority priority = SalePriority.MEDIUM;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, comment = "영업 진행 단계")
@@ -61,7 +83,21 @@ public class Sale extends BaseEntity {
     @OrderBy("createdAt DESC")
     private List<SaleMemo> memos = new ArrayList<>();
 
-    public void update(String summary) {
+    public void update(
+            String title,
+            Customer customer,
+            BigDecimal amount,
+            String currency,
+            LocalDate deadline,
+            SalePriority priority,
+            String summary
+    ) {
+        this.title = title;
+        this.customer = customer;
+        this.amount = amount;
+        this.currency = currency;
+        this.deadline = deadline;
+        this.priority = priority;
         this.summary = summary;
     }
 

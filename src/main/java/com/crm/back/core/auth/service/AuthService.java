@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import com.crm.back.config.exception.EntityNotFoundException;
+import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.config.exception.OAuthException;
 import com.crm.back.core.auth.dto.AuthResult;
 import com.crm.back.core.auth.dto.GoogleTokenResponse;
@@ -73,6 +74,10 @@ public class AuthService {
             throw new OAuthException("Refresh Token이 존재하지 않습니다.");
         }
 
+        if (jwtTokenProvider.isTokenExpired(refreshTokenValue)) {
+            throw new ForbiddenException("만료된 Refresh Token입니다. 다시 로그인해 주세요.");
+        }
+
         if (!jwtTokenProvider.validateToken(refreshTokenValue)) {
             throw new OAuthException("유효하지 않거나 손상된 Refresh Token입니다.");
         }
@@ -82,7 +87,7 @@ public class AuthService {
 
         if (refreshTokenEntity.isExpired()) {
             refreshTokenRepository.delete(refreshTokenEntity);
-            throw new OAuthException("만료된 Refresh Token입니다. 다시 로그인해 주세요.");
+            throw new ForbiddenException("만료된 Refresh Token입니다. 다시 로그인해 주세요.");
         }
 
         Member member = refreshTokenEntity.getMember();
