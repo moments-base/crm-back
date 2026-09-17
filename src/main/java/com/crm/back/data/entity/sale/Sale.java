@@ -1,4 +1,4 @@
-package com.crm.back.data.entity.customer;
+package com.crm.back.data.entity.sale;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.crm.back.data.entity.basic.BaseEntity;
 import com.crm.back.data.entity.basic.Team;
+import com.crm.back.data.entity.customer.Customer;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -62,7 +63,7 @@ public class Sale extends BaseEntity {
     @Builder.Default
     private String currency = "KRW";
 
-    @Column(nullable = false, comment = "마감 예정일")
+    @Column(comment = "마감 예정일")
     private LocalDate deadline;
 
     @Enumerated(EnumType.STRING)

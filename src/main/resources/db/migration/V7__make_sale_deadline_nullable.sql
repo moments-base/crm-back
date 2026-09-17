@@ -1,0 +1,1 @@
+﻿ALTER TABLE sales ALTER COLUMN deadline DROP NOT NULL;

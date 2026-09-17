@@ -8,7 +8,8 @@ import com.crm.back.core.sale.dto.SaleRequest.Create;
 import com.crm.back.core.sale.dto.SaleRequest.Update;
 import com.crm.back.core.sale.dto.SaleResponse;
 import com.crm.back.core.sale.service.SaleService;
-import com.crm.back.data.entity.customer.SaleStatus;
+import com.crm.back.data.entity.sale.SaleStatus;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;

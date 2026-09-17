@@ -1,6 +1,6 @@
-package com.crm.back.data.entity.customer;
+package com.crm.back.data.entity.customerFunnel;
 
-public enum CustomerStatus {
+public enum CustomerFunnelStatus {
     POTENTIAL,  // 잠재 고객
     INTERESTED, // 관심 고객
     ACTIVE,     // 활성 고객

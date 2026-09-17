@@ -1,4 +1,4 @@
-package com.crm.back.data.entity.customer;
+package com.crm.back.data.entity.sale;
 
 import java.util.UUID;
 

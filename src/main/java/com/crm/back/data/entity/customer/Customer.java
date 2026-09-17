@@ -10,8 +10,6 @@ import com.crm.back.data.entity.basic.Team;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -61,11 +59,6 @@ public class Customer extends BaseEntity {
     @Column(columnDefinition = "TEXT", comment = "고객 요약")
     private String summary;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, comment = "고객 퍼널 단계")
-    @Builder.Default
-    private CustomerStatus status = CustomerStatus.POTENTIAL;
-
     @Builder.Default
     @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("createdAt DESC")
@@ -77,10 +70,6 @@ public class Customer extends BaseEntity {
         this.email = email;
         this.phoneNumber = phoneNumber;
         this.summary = summary;
-    }
-
-    public void changeStatus(CustomerStatus status) {
-        this.status = status;
     }
 
     public void addMemo(CustomerMemo memo) {

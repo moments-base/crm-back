@@ -1,7 +1,6 @@
 package com.crm.back.core.customer.dto;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 import com.crm.back.data.entity.customer.Customer;

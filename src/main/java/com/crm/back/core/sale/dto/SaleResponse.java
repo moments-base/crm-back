@@ -5,9 +5,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import com.crm.back.data.entity.customer.Sale;
-import com.crm.back.data.entity.customer.SalePriority;
-import com.crm.back.data.entity.customer.SaleStatus;
+import com.crm.back.data.entity.sale.Sale;
+import com.crm.back.data.entity.sale.SalePriority;
+import com.crm.back.data.entity.sale.SaleStatus;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "영업 기회 응답")

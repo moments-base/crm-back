@@ -4,8 +4,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import com.crm.back.data.entity.customer.SalePriority;
-import com.crm.back.data.entity.customer.SaleStatus;
+import com.crm.back.data.entity.sale.SalePriority;
+import com.crm.back.data.entity.sale.SaleStatus;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
