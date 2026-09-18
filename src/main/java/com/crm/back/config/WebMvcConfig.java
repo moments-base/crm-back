@@ -22,7 +22,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final MemberArgumentResolver memberArgumentResolver;
 
-    @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:5173,https://momentsbase.com,https://www.momentsbase.com,https://*.momentsbase.com}")
+    @Value("${cors.allowed-origins}")
     private List<String> allowedOrigins;
 
     @Override
