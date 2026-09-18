@@ -17,7 +17,7 @@ public final class CookieUtils {
     public static ResponseCookie createRefreshTokenCookie(String refreshToken, long maxAgeSeconds) {
         return ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, refreshToken)
                 .httpOnly(true)
-                .secure(false) // HTTPS 운영 환경 시 true 권장, 로컬 개발을 위해 기본 false
+                .secure(false)
                 .path("/")
                 .maxAge(maxAgeSeconds)
                 .sameSite("Lax")
