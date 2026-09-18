@@ -1,4 +1,4 @@
-name: Develop ci/cd
+name: CI/CD
 
 on:
   push:
