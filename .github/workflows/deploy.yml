@@ -2,7 +2,7 @@ name: Develop ci/cd
 
 on:
   push:
-    branches: [ "develop" ]
+    branches: [ "main" ]
 
 jobs:
   build:
