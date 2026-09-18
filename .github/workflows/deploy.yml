@@ -1,54 +1,61 @@
-name: CI/CD Pipeline - Build and Deploy Backend
+name: Develop ci/cd
 
 on:
   push:
-    branches:
-      - develop
-      - main
-  workflow_dispatch:
+    branches: [ "develop" ]
 
 jobs:
   build:
-    name: Build & Push Docker Image
+    name: Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Build project
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build
+
+      - name: Build Docker image
+        run: docker build --no-cache -t ${{ secrets.DOCKERHUB_USERNAME }}/backend .
+
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_PASSWORD || secrets.DOCKERHUB_TOKEN }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
-      - name: Build and Push Docker image
-        run: |
-          docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/backend:latest .
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/backend:latest
+      - name: Push Docker image
+        run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/backend
 
   deploy:
-    name: Deploy to EC2
+    name: Deploy
     runs-on: ubuntu-latest
+    permissions: write-all
     needs: build
 
     steps:
-      - name: Run Deploy Script on AWS EC2
-        uses: appleboy/ssh-action@v1.0.3
+      - uses: actions/checkout@v3
+
+      - name: Run on AWS
+        uses: appleboy/ssh-action@v0.1.6
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_PRIVATE_KEY }}
-          port: ${{ secrets.EC2_PORT || 22 }}
+          port: ${{ secrets.EC2_PORT }}
           script: |
-            cd ~/back || cd back || cd ~/app
-
-            # Docker Hub 로그인 (Private Repo 대응)
-            if [ -n "${{ secrets.DOCKERHUB_USERNAME }}" ] && [ -n "${{ secrets.DOCKERHUB_PASSWORD || secrets.DOCKERHUB_TOKEN }}" ]; then
-              echo "${{ secrets.DOCKERHUB_PASSWORD || secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
-            fi
-
-            # 최신 이미지 pull 및 컨테이너 재실행
+            cd back
             docker compose pull
             docker compose up -d
-            docker image prune -f
+
