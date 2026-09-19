@@ -2,6 +2,7 @@ package com.crm.back.secret.filter;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.crm.back.config.exception.ErrorResponse;
 import com.crm.back.data.entity.basic.Member;
@@ -13,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,6 +31,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
+
+    @Value("${cors.allowed-origins}")
+    private List<String> allowedOrigins;
 
     @Override
     protected void doFilterInternal(
@@ -47,11 +52,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 log.debug("JWT 인증 성공 - Member ID: {}, Email: {}, Role: {}", member.getId(), member.getEmail(), member.getRole());
             } else if (jwtTokenProvider.isTokenExpired(token)) {
                 log.warn("만료된 JWT 토큰입니다: {}", request.getRequestURI());
-                sendErrorResponse(response, HttpStatus.UNAUTHORIZED, "만료된 JWT 토큰입니다.");
+                sendErrorResponse(request, response, HttpStatus.UNAUTHORIZED, "만료된 JWT 토큰입니다.");
                 return;
             } else {
                 log.warn("유효하지 않거나 손상된 JWT 토큰입니다: {}", request.getRequestURI());
-                sendErrorResponse(response, HttpStatus.FORBIDDEN, "유효하지 않거나 손상된 JWT 토큰입니다.");
+                sendErrorResponse(request, response, HttpStatus.FORBIDDEN, "유효하지 않거나 손상된 JWT 토큰입니다.");
                 return;
             }
         }
@@ -67,7 +72,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return null;
     }
 
-    private void sendErrorResponse(HttpServletResponse response, HttpStatus status, String message) throws IOException {
+    private void sendErrorResponse(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpStatus status,
+            String message
+    ) throws IOException {
+        String origin = request.getHeader(HttpHeaders.ORIGIN);
+
+        if (origin != null && (allowedOrigins.contains(origin) || allowedOrigins.contains("*"))) {
+            response.setHeader("Access-Control-Allow-Origin", origin);
+            response.setHeader("Access-Control-Allow-Credentials", "true");
+            response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+            response.setHeader("Access-Control-Allow-Headers", "*");
+            response.setHeader("Access-Control-Expose-Headers", "Authorization");
+        }
+
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
