@@ -45,9 +45,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 request.setAttribute(LOGIN_MEMBER, member);
                 log.debug("JWT 인증 성공 - Member ID: {}, Email: {}, Role: {}", member.getId(), member.getEmail(), member.getRole());
+            } else if (jwtTokenProvider.isTokenExpired(token)) {
+                log.warn("만료된 JWT 토큰입니다: {}", request.getRequestURI());
+                sendErrorResponse(response, HttpStatus.UNAUTHORIZED, "만료된 JWT 토큰입니다.");
+                return;
             } else {
-                log.warn("유효하지 않거나 만료된 JWT 토큰입니다: {}", request.getRequestURI());
-                sendUnauthorizedResponse(response, "유효하지 않거나 만료된 JWT 토큰입니다.");
+                log.warn("유효하지 않거나 손상된 JWT 토큰입니다: {}", request.getRequestURI());
+                sendErrorResponse(response, HttpStatus.FORBIDDEN, "유효하지 않거나 손상된 JWT 토큰입니다.");
                 return;
             }
         }
@@ -63,15 +67,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return null;
     }
 
-    private void sendUnauthorizedResponse(HttpServletResponse response, String message) throws IOException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+    private void sendErrorResponse(HttpServletResponse response, HttpStatus status, String message) throws IOException {
+        response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .status(HttpStatus.UNAUTHORIZED.value())
-                .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
+                .status(status.value())
+                .error(status.getReasonPhrase())
                 .message(message)
                 .build();
 
