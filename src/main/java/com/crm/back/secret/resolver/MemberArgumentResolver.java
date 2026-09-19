@@ -1,7 +1,6 @@
 package com.crm.back.secret.resolver;
 
 import com.crm.back.config.exception.ForbiddenException;
-import com.crm.back.config.exception.OAuthException;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.Role;
 import com.crm.back.secret.annotation.AuthMember;
@@ -35,9 +34,9 @@ public class MemberArgumentResolver implements HandlerMethodArgumentResolver {
         HttpServletRequest request = (HttpServletRequest) webRequest.getNativeRequest();
         Member member = (Member) request.getAttribute(JwtAuthenticationFilter.LOGIN_MEMBER);
 
-        // 1. 비로그인 상태 검사 (401 Unauthorized)
+        // 1. 비로그인 / 토큰 누락 상태 검사 (403 Forbidden)
         if (member == null) {
-            throw new OAuthException("로그인이 필요한 서비스입니다.");
+            throw new ForbiddenException("로그인이 필요한 서비스입니다.");
         }
 
         // 2. 권한 검사 (ROLE_ADMIN 요구 시 토큰에 포함된 Role로 검증, 불일치 시 403 Forbidden)
