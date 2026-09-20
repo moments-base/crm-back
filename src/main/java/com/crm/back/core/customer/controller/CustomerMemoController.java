@@ -34,8 +34,8 @@ public class CustomerMemoController {
     @Operation(summary = "고객 메모 목록 조회", description = "특정 고객의 메모를 최신 작성 순으로 조회합니다.")
     @GetMapping
     public ResponseEntity<List<CustomerMemoResponse>> getAll(
-            @PathVariable UUID customerId,
-            @RequestParam UUID teamId
+            @PathVariable("customerId") UUID customerId,
+            @RequestParam(name = "teamId") UUID teamId
     ) {
         return ResponseEntity.ok(customerMemoService.getAll(teamId, customerId));
     }
@@ -43,8 +43,8 @@ public class CustomerMemoController {
     @Operation(summary = "고객 메모 등록")
     @PostMapping
     public ResponseEntity<CustomerMemoResponse> create(
-            @PathVariable UUID customerId,
-            @RequestParam UUID teamId,
+            @PathVariable("customerId") UUID customerId,
+            @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody Create request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -54,9 +54,9 @@ public class CustomerMemoController {
     @Operation(summary = "고객 메모 수정")
     @PutMapping("/{memoId}")
     public ResponseEntity<CustomerMemoResponse> update(
-            @PathVariable UUID customerId,
-            @PathVariable UUID memoId,
-            @RequestParam UUID teamId,
+            @PathVariable("customerId") UUID customerId,
+            @PathVariable("memoId") UUID memoId,
+            @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody Update request
     ) {
         return ResponseEntity.ok(customerMemoService.update(teamId, customerId, memoId, request));
@@ -65,9 +65,9 @@ public class CustomerMemoController {
     @Operation(summary = "고객 메모 삭제")
     @DeleteMapping("/{memoId}")
     public ResponseEntity<Void> delete(
-            @PathVariable UUID customerId,
-            @PathVariable UUID memoId,
-            @RequestParam UUID teamId
+            @PathVariable("customerId") UUID customerId,
+            @PathVariable("memoId") UUID memoId,
+            @RequestParam(name = "teamId") UUID teamId
     ) {
         customerMemoService.delete(teamId, customerId, memoId);
         return ResponseEntity.noContent().build();

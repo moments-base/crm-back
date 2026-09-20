@@ -38,7 +38,7 @@ public class CustomerFunnelController {
     @ApiResponse(responseCode = "201", description = "등록 성공")
     @PostMapping
     public ResponseEntity<CustomerFunnelResponse> create(
-            @RequestParam UUID teamId,
+            @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody Create request
     ) {
         CustomerFunnelResponse response = customerFunnelService.create(teamId, request);
@@ -48,8 +48,8 @@ public class CustomerFunnelController {
     @Operation(summary = "고객 퍼널 목록 조회", description = "status를 전달하면 해당 퍼널 단계만 조회합니다.")
     @GetMapping
     public ResponseEntity<List<CustomerFunnelResponse>> getAll(
-            @RequestParam UUID teamId,
-            @RequestParam(required = false) CustomerFunnelStatus status
+            @RequestParam(name = "teamId") UUID teamId,
+            @RequestParam(name = "status", required = false) CustomerFunnelStatus status
     ) {
         return ResponseEntity.ok(customerFunnelService.getAll(teamId, status));
     }
@@ -57,8 +57,8 @@ public class CustomerFunnelController {
     @Operation(summary = "고객 퍼널 단건 조회")
     @GetMapping("/{funnelId}")
     public ResponseEntity<CustomerFunnelResponse> get(
-            @PathVariable UUID funnelId,
-            @RequestParam UUID teamId
+            @PathVariable("funnelId") UUID funnelId,
+            @RequestParam(name = "teamId") UUID teamId
     ) {
         return ResponseEntity.ok(customerFunnelService.get(teamId, funnelId));
     }
@@ -66,8 +66,8 @@ public class CustomerFunnelController {
     @Operation(summary = "고객 퍼널 수정")
     @PutMapping("/{funnelId}")
     public ResponseEntity<CustomerFunnelResponse> update(
-            @PathVariable UUID funnelId,
-            @RequestParam UUID teamId,
+            @PathVariable("funnelId") UUID funnelId,
+            @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody Update request
     ) {
         return ResponseEntity.ok(customerFunnelService.update(teamId, funnelId, request));
@@ -77,8 +77,8 @@ public class CustomerFunnelController {
     @ApiResponse(responseCode = "204", description = "삭제 성공")
     @DeleteMapping("/{funnelId}")
     public ResponseEntity<Void> delete(
-            @PathVariable UUID funnelId,
-            @RequestParam UUID teamId
+            @PathVariable("funnelId") UUID funnelId,
+            @RequestParam(name = "teamId") UUID teamId
     ) {
         customerFunnelService.delete(teamId, funnelId);
         return ResponseEntity.noContent().build();

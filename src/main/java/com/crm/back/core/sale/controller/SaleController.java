@@ -38,7 +38,7 @@ public class SaleController {
     @ApiResponse(responseCode = "201", description = "등록 성공")
     @PostMapping
     public ResponseEntity<SaleResponse> create(
-            @RequestParam UUID teamId,
+            @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody Create request
     ) {
         SaleResponse response = saleService.create(teamId, request);
@@ -48,8 +48,8 @@ public class SaleController {
     @Operation(summary = "영업 기회 목록 조회", description = "status를 전달하면 해당 영업 단계만 조회합니다.")
     @GetMapping
     public ResponseEntity<List<SaleResponse>> getAll(
-            @RequestParam UUID teamId,
-            @RequestParam(required = false) SaleStatus status
+            @RequestParam(name = "teamId") UUID teamId,
+            @RequestParam(name = "status", required = false) SaleStatus status
     ) {
         return ResponseEntity.ok(saleService.getAll(teamId, status));
     }
@@ -57,8 +57,8 @@ public class SaleController {
     @Operation(summary = "영업 기회 단건 조회")
     @GetMapping("/{saleId}")
     public ResponseEntity<SaleResponse> get(
-            @PathVariable UUID saleId,
-            @RequestParam UUID teamId
+            @PathVariable("saleId") UUID saleId,
+            @RequestParam(name = "teamId") UUID teamId
     ) {
         return ResponseEntity.ok(saleService.get(teamId, saleId));
     }
@@ -66,8 +66,8 @@ public class SaleController {
     @Operation(summary = "영업 기회 수정")
     @PutMapping("/{saleId}")
     public ResponseEntity<SaleResponse> update(
-            @PathVariable UUID saleId,
-            @RequestParam UUID teamId,
+            @PathVariable("saleId") UUID saleId,
+            @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody Update request
     ) {
         return ResponseEntity.ok(saleService.update(teamId, saleId, request));
@@ -77,8 +77,8 @@ public class SaleController {
     @ApiResponse(responseCode = "204", description = "삭제 성공")
     @DeleteMapping("/{saleId}")
     public ResponseEntity<Void> delete(
-            @PathVariable UUID saleId,
-            @RequestParam UUID teamId
+            @PathVariable("saleId") UUID saleId,
+            @RequestParam(name = "teamId") UUID teamId
     ) {
         saleService.delete(teamId, saleId);
         return ResponseEntity.noContent().build();
