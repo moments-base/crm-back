@@ -59,18 +59,14 @@ public class Customer extends BaseEntity {
     @Column(columnDefinition = "TEXT", comment = "고객 요약")
     private String summary;
 
+    public void updateSummary(String summary) {
+        this.summary = summary;
+    }
+
     @Builder.Default
     @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("createdAt DESC")
     private List<CustomerMemo> memos = new ArrayList<>();
-
-    public void update(String name, String affiliation, String email, String phoneNumber, String summary) {
-        this.name = name;
-        this.affiliation = affiliation;
-        this.email = email;
-        this.phoneNumber = phoneNumber;
-        this.summary = summary;
-    }
 
     public void addMemo(CustomerMemo memo) {
         if (memo == null) {
@@ -88,5 +84,28 @@ public class Customer extends BaseEntity {
 
         this.memos.remove(memo);
         memo.setCustomer(null);
+    }
+
+    @Builder.Default
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("createdAt DESC")
+    private List<CustomerAiSummary> aiSummaries = new ArrayList<>();
+
+    public void addAiSummary(CustomerAiSummary aiSummary) {
+        if (aiSummary == null) {
+            return;
+        }
+
+        this.aiSummaries.add(aiSummary);
+        aiSummary.setCustomer(this);
+    }
+
+
+    public void update(String name, String affiliation, String email, String phoneNumber, String summary) {
+        this.name = name;
+        this.affiliation = affiliation;
+        this.email = email;
+        this.phoneNumber = phoneNumber;
+        this.summary = summary;
     }
 }

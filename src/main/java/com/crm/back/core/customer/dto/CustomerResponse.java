@@ -72,4 +72,21 @@ public class CustomerResponse {
                     .build();
         }
     }
+
+    @Builder
+    @Schema(description = "고객 AI 요약 응답 DTO")
+    public record CustomerAiSummaryResponse(
+            @Schema(description = "고객 고유 식별자 (UUID)") UUID customerId,
+            @Schema(description = "고객 이름", example = "홍길동") String name,
+            @Schema(description = "기존 고객 요약", example = "B2B 솔루션 도입 검토") String previousSummary,
+            @Schema(description = "AI 생성 요약", example = "고객은 B2B 솔루션에 관심이 많으며 추가 상담이 예정되어 있습니다.") String summary) {
+        public static CustomerAiSummaryResponse of(Customer customer, String summary) {
+            return CustomerAiSummaryResponse.builder()
+                    .customerId(customer.getId())
+                    .name(customer.getName())
+                    .previousSummary(customer.getSummary())
+                    .summary(summary)
+                    .build();
+        }
+    }
 }

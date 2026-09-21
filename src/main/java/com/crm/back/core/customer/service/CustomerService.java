@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
@@ -43,11 +42,13 @@ public class CustomerService {
         customerRepository.save(customer);
     }
 
+    @Transactional(readOnly = true)
     public CustomerDetailResponse getCustomer(UUID teamId, UUID id) {
         Customer customer = findCustomer(teamId, id);
         return CustomerDetailResponse.from(customer);
     }
 
+    @Transactional(readOnly = true)
     public List<CustomerListResponse> getCustomers(UUID teamId) {
         List<Customer> customers = customerRepository.findByTeamId(teamId);
         return customers.stream()
