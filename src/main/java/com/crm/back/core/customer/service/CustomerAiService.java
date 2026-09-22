@@ -1,5 +1,6 @@
 package com.crm.back.core.customer.service;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import com.crm.back.core.customer.promptManager.CustomerAiSummaryResult;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerAiSummary;
 import com.crm.back.data.repository.basic.TeamMemberRepository;
+import com.crm.back.data.repository.customer.CustomerAiSummaryRepository;
 import com.crm.back.data.repository.customer.CustomerRepository;
 import com.crm.back.secret.dto.AuthMemberData;
 
@@ -27,12 +29,27 @@ import lombok.extern.slf4j.Slf4j;
 public class CustomerAiService {
 
     private final CustomerRepository customerRepository;
+    private final CustomerAiSummaryRepository customerAiSummaryRepository;
     private final TeamMemberRepository teamMemberRepository;
     private final CustomerAiSummaryPromptManager customerAiSummaryPromptManager;
     private final OpenAiClient openAiClient;
 
+    @Transactional(readOnly = true)
+    public List<CustomerAiSummaryResponse> getCustomerSummary(
+        UUID teamId,
+        UUID customerId,
+        AuthMemberData authMemberData
+    ) {
+        Customer customer = findCustomer(teamId, customerId, authMemberData);
+
+        return customerAiSummaryRepository.findByCustomerIdOrderByCreatedAtDesc(customer.getId())
+                .stream()
+                .map(CustomerAiSummaryResponse::from)
+                .toList();
+    }
+
     @Transactional
-    public CustomerAiSummaryResponse getCustomerSummary(
+    public CustomerAiSummaryResponse generateCustomerSummary(
         UUID teamId,
         UUID customerId,
         AuthMemberData authMemberData
@@ -53,7 +70,8 @@ public class CustomerAiService {
                 .build();
 
         customer.addAiSummary(customerAiSummary);
-        return CustomerAiSummaryResponse.of(summaryResult);
+        CustomerAiSummary savedSummary = customerAiSummaryRepository.save(customerAiSummary);
+        return CustomerAiSummaryResponse.from(savedSummary);
     }
 
     private Customer findCustomer(
