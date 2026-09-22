@@ -2,18 +2,20 @@ package com.crm.back.core.team.controller;
 
 import java.util.List;
 
-import com.crm.back.core.team.dto.TeamResponse.MyTeamResponse;
-import com.crm.back.core.team.service.TeamService;
-import com.crm.back.data.entity.basic.Member;
-import com.crm.back.secret.annotation.AuthMember;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.crm.back.core.team.dto.TeamResponse.MyTeamResponse;
+import com.crm.back.core.team.service.TeamService;
+import com.crm.back.secret.annotation.AuthMember;
+import com.crm.back.secret.dto.AuthMemberData;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @Tag(name = "Team API", description = "팀 관리 API")
 @RestController
@@ -27,7 +29,7 @@ public class TeamController {
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(responseCode = "401", description = "로그인 필요")
     @GetMapping
-    public ResponseEntity<List<MyTeamResponse>> getMyTeams(@AuthMember Member member) {
-        return ResponseEntity.ok(teamService.getMyTeams(member));
+    public ResponseEntity<List<MyTeamResponse>> getMyTeams(@AuthMember AuthMemberData member) {
+        return ResponseEntity.ok(teamService.getMyTeams(member.id()));
     }
 }

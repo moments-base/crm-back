@@ -6,13 +6,22 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
+import com.crm.back.core.ai.PromptManager;
 import com.crm.back.core.ai.dto.OpenAiChatResponse;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerMemo;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
+@RequiredArgsConstructor
 public class CustomerAiSummaryPromptManager {
 
+    private final PromptManager promptManager;
+    private final ObjectMapper objectMapper;
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     public String buildCustomerSummaryPrompt(Customer customer) {
@@ -23,7 +32,7 @@ public class CustomerAiSummaryPromptManager {
         sb.append("[고객 기본 정보]\n");
         sb.append("- 이름: ").append(customer.getName() != null ? customer.getName() : "미등록").append("\n");
         sb.append("- 소속: ").append(customer.getAffiliation() != null ? customer.getAffiliation() : "미등록").append("\n");
-        sb.append("- 오늘 날짜: ").append(LocalDateTime.now().format(DATE_TIME_FORMATTER)).append("\n");
+        sb.append("- 오늘 날짜: ").append(LocalDateTime.now().format(DATE_TIME_FORMATTER)).append("\n\n");
 
         sb.append("[사용자의 고객 요약]\n");
         if (customer.getSummary() != null && !customer.getSummary().isBlank()) {
@@ -47,14 +56,14 @@ public class CustomerAiSummaryPromptManager {
         }
 
         sb.append("[요청 사항]\n");
-        sb.append("1. 사용자의 고객 요약 내용과 추가된 메모들의 변경 사항, 진행 상황을 최신화하여 고객 상태 요약문을 작성하세요.\n");
-        sb.append("2. 고객의 주요 니즈, 논의된 핵심 내용, 후속 조치 또는 주의점 등을 일목요연하게 정리하세요.\n");
-        sb.append("3. 불필요한 서두나 인사말, 부가 설명 없이 바로 완성된 요약 본문만 출력하세요.");
+        sb.append("1. 사용자의 고객 요약 내용과 추가된 메모들의 변경 사항, 진행 상황을 최신화하여 고객 상태를 분석하세요.\n");
+        sb.append("2. 반드시 아래 JSON 형식으로만 응답하세요. 마크다운 태그(```json 등)나 기타 서두/인사말/설명 없이 순수한 JSON 문자열만 출력해야 합니다.\n\n");
+        sb.append(promptManager.generateJsonSchemaGuide(CustomerAiSummaryResult.class));
 
         return sb.toString();
     }
 
-    public String extractSummaryContent(OpenAiChatResponse response) {
+    public CustomerAiSummaryResult extractSummaryResult(OpenAiChatResponse response) {
         if (response == null || response.getChoices() == null || response.getChoices().isEmpty()) {
             throw new IllegalStateException("OpenAI 응답에서 요약 내용을 찾을 수 없습니다.");
         }
@@ -62,7 +71,19 @@ public class CustomerAiSummaryPromptManager {
         if (choice.getMessage() == null || choice.getMessage().getContent() == null) {
             throw new IllegalStateException("OpenAI 응답 메시지가 비어있습니다.");
         }
-        return choice.getMessage().getContent().trim();
+        String content = choice.getMessage().getContent().trim();
+
+        // 마크다운 코드블록(```json ... ```) 제거 처리
+        if (content.startsWith("```")) {
+            content = content.replaceAll("^```(?:json)?\\s*", "").replaceAll("\\s*```$", "").trim();
+        }
+
+        try {
+            return objectMapper.readValue(content, CustomerAiSummaryResult.class);
+        } catch (Exception e) {
+            log.error("AI 요약 JSON 파싱 실패. 응답 내용: {}", content, e);
+            throw new IllegalStateException("AI 응답을 JSON으로 파싱하는데 실패했습니다: " + content, e);
+        }
     }
 
 }

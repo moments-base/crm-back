@@ -13,6 +13,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface TeamMemberRepository extends JpaRepository<TeamMember, UUID> {
 
+    boolean existsByTeamIdAndMemberId(UUID teamId, UUID memberId);
+
     List<TeamMember> findByMember(Member member);
 
     List<TeamMember> findByMemberId(UUID memberId);

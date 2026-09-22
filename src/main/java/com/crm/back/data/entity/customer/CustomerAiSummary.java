@@ -38,11 +38,19 @@ public class CustomerAiSummary extends BaseEntity {
     @JoinColumn(name = "customer_id", nullable = false, comment = "고객 식별자")
     private Customer customer;
 
-    @Column(nullable = false, columnDefinition = "TEXT", comment = "요약 내용")
-    private String summary;
+    @Column(nullable = false, columnDefinition = "TEXT", comment = "주요 니즈 및 논의된 내용")
+    private String keyNeeds;
 
-    public void updateContent(String summary) {
-        this.summary = summary;
+    @Column(nullable = false, columnDefinition = "TEXT", comment = "진행 상황")
+    private String progress;
+
+    @Column(nullable = false, columnDefinition = "TEXT", comment = "후속 조치 및 주의점")
+    private String nextAction;
+
+    public void updateContent(String keyNeeds, String progress, String nextAction) {
+        this.keyNeeds = keyNeeds;
+        this.progress = progress;
+        this.nextAction = nextAction;
     }
 
 }

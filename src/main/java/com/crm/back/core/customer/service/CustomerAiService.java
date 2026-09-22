@@ -1,21 +1,22 @@
 package com.crm.back.core.customer.service;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.crm.back.config.exception.EntityNotFoundException;
+import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.core.ai.client.OpenAiClient;
 import com.crm.back.core.ai.dto.OpenAiChatResponse;
-import com.crm.back.core.customer.dto.CustomerResponse.CustomerAiSummaryResponse;
+import com.crm.back.core.customer.dto.CustomerAiResponse.CustomerAiSummaryResponse;
 import com.crm.back.core.customer.promptManager.CustomerAiSummaryPromptManager;
+import com.crm.back.core.customer.promptManager.CustomerAiSummaryResult;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerAiSummary;
+import com.crm.back.data.repository.basic.TeamMemberRepository;
 import com.crm.back.data.repository.customer.CustomerRepository;
+import com.crm.back.secret.dto.AuthMemberData;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,31 +27,50 @@ import lombok.extern.slf4j.Slf4j;
 public class CustomerAiService {
 
     private final CustomerRepository customerRepository;
+    private final TeamMemberRepository teamMemberRepository;
     private final CustomerAiSummaryPromptManager customerAiSummaryPromptManager;
     private final OpenAiClient openAiClient;
 
     @Transactional
-    public CustomerAiSummaryResponse getCustomerSummary(UUID teamId, UUID customerId) {
-        Customer customer = findCustomer(teamId, customerId);
+    public CustomerAiSummaryResponse getCustomerSummary(
+        UUID teamId,
+        UUID customerId,
+        AuthMemberData authMemberData
+    ) {
+        Customer customer = findCustomer(teamId, customerId, authMemberData);
 
         String prompt = customerAiSummaryPromptManager.buildCustomerSummaryPrompt(customer);
         log.info("Generating customer summary with OpenAI for customer ID: {}", customerId);
 
         OpenAiChatResponse response = openAiClient.sendPrompt(prompt);
-        String summary = customerAiSummaryPromptManager.extractSummaryContent(response);
+        CustomerAiSummaryResult summaryResult = customerAiSummaryPromptManager.extractSummaryResult(response);
 
         CustomerAiSummary customerAiSummary = CustomerAiSummary.builder()
                 .customer(customer)
-                .summary(summary)
+                .keyNeeds(summaryResult.keyNeeds())
+                .progress(summaryResult.progress())
+                .nextAction(summaryResult.nextAction())
                 .build();
 
         customer.addAiSummary(customerAiSummary);
-        return CustomerAiSummaryResponse.of(customer, summary);
+        return CustomerAiSummaryResponse.of(summaryResult);
     }
 
-    private Customer findCustomer(UUID teamId, UUID customerId) {
+    private Customer findCustomer(
+        UUID teamId,
+        UUID customerId,
+        AuthMemberData authMemberData
+    ) {
+        validateTeamMembership(teamId, authMemberData.id());
+
         return customerRepository.findByIdAndTeamId(customerId, teamId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "고객을 찾을 수 없습니다. (ID: " + customerId + ")"));
+    }
+
+    private void validateTeamMembership(UUID teamId, UUID memberId) {
+        if (!teamMemberRepository.existsByTeamIdAndMemberId(teamId, memberId)) {
+            throw new ForbiddenException("해당 팀에 대한 접근 권한이 없습니다.");
+        }
     }
 }

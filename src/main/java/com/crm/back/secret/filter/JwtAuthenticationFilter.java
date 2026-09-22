@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.crm.back.config.exception.ErrorResponse;
-import com.crm.back.data.entity.basic.Member;
+import com.crm.back.secret.dto.AuthMemberData;
 import com.crm.back.secret.jwt.JwtTokenProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
@@ -46,10 +46,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (StringUtils.hasText(token)) {
             if (jwtTokenProvider.validateToken(token)) {
-                Member member = jwtTokenProvider.getMemberFromToken(token);
+                AuthMemberData member = jwtTokenProvider.getAuthMemberFromToken(token);
 
                 request.setAttribute(LOGIN_MEMBER, member);
-                log.debug("JWT 인증 성공 - Member ID: {}, Email: {}, Role: {}", member.getId(), member.getEmail(), member.getRole());
+                log.debug("JWT 인증 성공 - Member ID: {}, Email: {}, Role: {}", member.id(), member.email(), member.role());
             } else if (jwtTokenProvider.isTokenExpired(token)) {
                 log.warn("만료된 JWT 토큰입니다: {}", request.getRequestURI());
                 sendErrorResponse(request, response, HttpStatus.UNAUTHORIZED, "만료된 JWT 토큰입니다.");
