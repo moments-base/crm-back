@@ -26,7 +26,6 @@ public class CustomerAiSummaryPromptManager {
 
     public String buildCustomerSummaryPrompt(Customer customer) {
         StringBuilder sb = new StringBuilder();
-        sb.append("당신은 CRM 시스템의 고객 관리 전문 AI 어시스턴트입니다.\n");
         sb.append("아래에 제공되는 고객 기본 정보, 기존 고객 요약 정보, 그리고 메모(미팅/상담/이력) 내역들을 종합적으로 분석하여 최신의 고객 요약을 작성해 주세요.\n\n");
 
         sb.append("[고객 기본 정보]\n");
@@ -57,7 +56,8 @@ public class CustomerAiSummaryPromptManager {
 
         sb.append("[요청 사항]\n");
         sb.append("1. 사용자의 고객 요약 내용과 추가된 메모들의 변경 사항, 진행 상황을 최신화하여 고객 상태를 분석하세요.\n");
-        sb.append("2. 반드시 아래 JSON 형식으로만 응답하세요. 마크다운 태그(```json 등)나 기타 서두/인사말/설명 없이 순수한 JSON 문자열만 출력해야 합니다.\n\n");
+        sb.append("2. 친절하고 든든한 AI 비서 어조(~해요, ~하고 있어요, ~해 주세요)로 작성하세요. 중요한 포인트는 다정하면서도 명확하게 짚어주세요.\n");
+        sb.append("3. 반드시 아래 JSON 형식으로만 응답하세요. 마크다운 태그(```json 등)나 기타 서두/인사말/설명 없이 순수한 JSON 문자열만 출력해야 합니다.\n\n");
         sb.append(promptManager.generateJsonSchemaGuide(CustomerAiSummaryResult.class));
 
         return sb.toString();
