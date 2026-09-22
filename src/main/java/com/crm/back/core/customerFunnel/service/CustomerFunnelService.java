@@ -3,7 +3,11 @@ package com.crm.back.core.customerFunnel.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.crm.back.config.exception.EntityNotFoundException;
+import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.core.customerFunnel.dto.CustomerFunnelRequest.Create;
 import com.crm.back.core.customerFunnel.dto.CustomerFunnelRequest.Update;
 import com.crm.back.core.customerFunnel.dto.CustomerFunnelResponse;
@@ -11,25 +15,31 @@ import com.crm.back.data.entity.basic.Team;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customerFunnel.CustomerFunnel;
 import com.crm.back.data.entity.customerFunnel.CustomerFunnelStatus;
+import com.crm.back.data.repository.basic.TeamMemberRepository;
 import com.crm.back.data.repository.basic.TeamRepository;
 import com.crm.back.data.repository.customer.CustomerRepository;
 import com.crm.back.data.repository.customerFunnel.CustomerFunnelRepository;
+import com.crm.back.secret.dto.AuthMemberData;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class CustomerFunnelService {
 
     private final CustomerFunnelRepository customerFunnelRepository;
+    private final TeamMemberRepository teamMemberRepository;
     private final TeamRepository teamRepository;
     private final CustomerRepository customerRepository;
 
     @Transactional
-    public CustomerFunnelResponse create(UUID teamId, Create request) {
+    public CustomerFunnelResponse create(
+        UUID teamId,
+        Create request,
+        AuthMemberData authMemberData
+    ) {
+        validateTeamMembership(teamId, authMemberData.id());
+
         Team team = findTeam(teamId);
         Customer customer = findCustomer(teamId, request.customerId());
 
@@ -46,7 +56,13 @@ public class CustomerFunnelService {
         return CustomerFunnelResponse.from(customerFunnelRepository.save(funnel));
     }
 
-    public List<CustomerFunnelResponse> getAll(UUID teamId, CustomerFunnelStatus status) {
+    @Transactional(readOnly = true)
+    public List<CustomerFunnelResponse> getAll(
+        UUID teamId,
+        CustomerFunnelStatus status,
+        AuthMemberData authMemberData
+    ) {
+        validateTeamMembership(teamId, authMemberData.id());
         findTeam(teamId);
 
         List<CustomerFunnel> funnels = status == null
@@ -58,13 +74,23 @@ public class CustomerFunnelService {
                 .toList();
     }
 
-    public CustomerFunnelResponse get(UUID teamId, UUID funnelId) {
-        return CustomerFunnelResponse.from(findCustomerFunnel(teamId, funnelId));
+    @Transactional(readOnly = true)
+    public CustomerFunnelResponse get(
+        UUID teamId,
+        UUID funnelId,
+        AuthMemberData authMemberData
+    ) {
+        return CustomerFunnelResponse.from(findCustomerFunnel(teamId, funnelId, authMemberData));
     }
 
     @Transactional
-    public CustomerFunnelResponse update(UUID teamId, UUID funnelId, Update request) {
-        CustomerFunnel funnel = findCustomerFunnel(teamId, funnelId);
+    public CustomerFunnelResponse update(
+        UUID teamId,
+        UUID funnelId,
+        Update request,
+        AuthMemberData authMemberData
+    ) {
+        CustomerFunnel funnel = findCustomerFunnel(teamId, funnelId, authMemberData);
         Customer customer = findCustomer(teamId, request.customerId());
 
         funnel.update(
@@ -80,8 +106,13 @@ public class CustomerFunnelService {
     }
 
     @Transactional
-    public void delete(UUID teamId, UUID funnelId) {
-        customerFunnelRepository.delete(findCustomerFunnel(teamId, funnelId));
+    public void delete(
+        UUID teamId,
+        UUID funnelId,
+        AuthMemberData authMemberData
+    ) {
+        CustomerFunnel funnel = findCustomerFunnel(teamId, funnelId, authMemberData);
+        customerFunnelRepository.delete(funnel);
     }
 
     private Team findTeam(UUID teamId) {
@@ -96,9 +127,21 @@ public class CustomerFunnelService {
                         "고객을 찾을 수 없습니다. (ID: " + customerId + ")"));
     }
 
-    private CustomerFunnel findCustomerFunnel(UUID teamId, UUID funnelId) {
+    private CustomerFunnel findCustomerFunnel(
+        UUID teamId,
+        UUID funnelId,
+        AuthMemberData authMemberData
+    ) {
+        validateTeamMembership(teamId, authMemberData.id());
+
         return customerFunnelRepository.findByIdAndTeamId(funnelId, teamId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "고객 퍼널을 찾을 수 없습니다. (ID: " + funnelId + ")"));
+    }
+
+    private void validateTeamMembership(UUID teamId, UUID memberId) {
+        if (!teamMemberRepository.existsByTeamIdAndMemberId(teamId, memberId)) {
+            throw new ForbiddenException("해당 팀에 대한 접근 권한이 없습니다.");
+        }
     }
 }

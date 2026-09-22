@@ -1,22 +1,5 @@
 package com.crm.back.core.auth.controller;
 
-import com.crm.back.config.exception.OAuthException;
-import com.crm.back.core.auth.dto.AuthResult;
-import com.crm.back.core.auth.dto.GoogleLoginRequest;
-import com.crm.back.core.auth.dto.UserResponse;
-import com.crm.back.core.auth.service.AuthService;
-import com.crm.back.core.auth.util.CookieUtils;
-import com.crm.back.data.entity.basic.Member;
-import com.crm.back.data.entity.basic.Role;
-import com.crm.back.secret.annotation.AuthMember;
-import com.crm.back.secret.jwt.JwtTokenProvider;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.headers.Header;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +9,25 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.crm.back.config.exception.OAuthException;
+import com.crm.back.core.auth.dto.AuthResult;
+import com.crm.back.core.auth.dto.GoogleLoginRequest;
+import com.crm.back.core.auth.dto.UserResponse;
+import com.crm.back.core.auth.service.AuthService;
+import com.crm.back.core.auth.util.CookieUtils;
+import com.crm.back.data.entity.basic.Role;
+import com.crm.back.secret.annotation.AuthMember;
+import com.crm.back.secret.dto.AuthMemberData;
+import com.crm.back.secret.jwt.JwtTokenProvider;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @Tag(name = "Auth API", description = "구글 소셜 로그인 및 JWT 토큰 관리 API")
 @RestController
@@ -124,7 +126,7 @@ public class AuthController {
     @ApiResponse(responseCode = "401", description = "인증 실패")
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(
-            @AuthMember Member member
+            @AuthMember AuthMemberData member
     ) {
         return ResponseEntity.ok(UserResponse.from(member));
     }
@@ -138,7 +140,7 @@ public class AuthController {
     @ApiResponse(responseCode = "403", description = "관리자 권한 없음")
     @GetMapping("/admin-check")
     public ResponseEntity<UserResponse> checkAdmin(
-            @AuthMember(role = Role.ROLE_ADMIN) Member admin
+            @AuthMember(role = Role.ROLE_ADMIN) AuthMemberData admin
     ) {
         return ResponseEntity.ok(UserResponse.from(admin));
     }

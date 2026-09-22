@@ -7,6 +7,7 @@ import javax.crypto.SecretKey;
 
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.Role;
+import com.crm.back.secret.dto.AuthMemberData;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
@@ -105,16 +106,26 @@ public class JwtTokenProvider {
                 .getPayload();
     }
 
-    public Member getMemberFromToken(String token) {
+    public AuthMemberData getAuthMemberFromToken(String token) {
         Claims claims = parseClaims(token);
         String roleStr = claims.get("role", String.class);
         Role role = roleStr != null ? Role.valueOf(roleStr) : Role.ROLE_MEMBER;
 
-        return Member.builder()
+        return AuthMemberData.builder()
                 .id(UUID.fromString(claims.getSubject()))
                 .email(claims.get("email", String.class))
                 .name(claims.get("name", String.class))
                 .role(role)
+                .build();
+    }
+
+    public Member getMemberFromToken(String token) {
+        AuthMemberData authMember = getAuthMemberFromToken(token);
+        return Member.builder()
+                .id(authMember.id())
+                .email(authMember.email())
+                .name(authMember.name())
+                .role(authMember.role())
                 .build();
     }
 }

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import com.crm.back.data.entity.customer.Customer;
+import com.crm.back.data.entity.customer.CustomerAiSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
@@ -56,10 +57,37 @@ public class CustomerResponse {
 
             @Schema(description = "고객 요약", example = "B2B 솔루션 도입 검토") String summary,
 
+            @Schema(description = "AI 요약 정보") CustomerAiSummaryResponse aiSummary,
+
             @Schema(description = "생성일시") LocalDateTime createdAt,
 
             @Schema(description = "수정일시") LocalDateTime updatedAt) {
+
+        @Builder
+        @Schema(description = "AI 요약 정보")
+        public record CustomerAiSummaryResponse(
+                @Schema(description = "AI 간단 요약") String aiSummary,
+                @Schema(description = "AI 주요 니즈") String aiSummaryKeyNeeds,
+                @Schema(description = "AI 진행 상황") String aiSummaryProgress,
+                @Schema(description = "AI 후속 조치") String aiSummaryNextAction) {
+            public static CustomerAiSummaryResponse from(CustomerAiSummary customerAiSummary) {
+                if (customerAiSummary == null) {
+                    return null;
+                }
+                return CustomerAiSummaryResponse.builder()
+                        .aiSummary(customerAiSummary.getSummary())
+                        .aiSummaryKeyNeeds(customerAiSummary.getKeyNeeds())
+                        .aiSummaryProgress(customerAiSummary.getProgress())
+                        .aiSummaryNextAction(customerAiSummary.getNextAction())
+                        .build();
+            }
+        }
+
         public static CustomerDetailResponse from(Customer customer) {
+            CustomerAiSummary latestAiSummary = (customer.getAiSummaries() != null && !customer.getAiSummaries().isEmpty())
+                    ? customer.getAiSummaries().get(0)
+                    : null;
+
             return CustomerDetailResponse.builder()
                     .id(customer.getId())
                     .name(customer.getName())
@@ -67,9 +95,11 @@ public class CustomerResponse {
                     .email(customer.getEmail())
                     .phoneNumber(customer.getPhoneNumber())
                     .summary(customer.getSummary())
+                    .aiSummary(CustomerAiSummaryResponse.from(latestAiSummary))
                     .createdAt(customer.getCreatedAt())
                     .updatedAt(customer.getUpdatedAt())
                     .build();
         }
     }
+
 }

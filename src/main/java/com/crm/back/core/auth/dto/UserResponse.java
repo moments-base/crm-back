@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.Role;
+import com.crm.back.secret.dto.AuthMemberData;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -48,6 +50,15 @@ public class UserResponse {
                 .provider(member.getProvider())
                 .role(member.getRole())
                 .createdAt(member.getCreatedAt())
+                .build();
+    }
+
+    public static UserResponse from(AuthMemberData authMember) {
+        return UserResponse.builder()
+                .id(authMember.id())
+                .email(authMember.email())
+                .name(authMember.name())
+                .role(authMember.role())
                 .build();
     }
 }

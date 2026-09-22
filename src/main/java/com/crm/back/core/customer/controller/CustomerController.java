@@ -3,12 +3,6 @@ package com.crm.back.core.customer.controller;
 import java.util.List;
 import java.util.UUID;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,6 +20,15 @@ import com.crm.back.core.customer.dto.CustomerRequest.CustomerUpdateRequest;
 import com.crm.back.core.customer.dto.CustomerResponse.CustomerDetailResponse;
 import com.crm.back.core.customer.dto.CustomerResponse.CustomerListResponse;
 import com.crm.back.core.customer.service.CustomerService;
+import com.crm.back.secret.annotation.AuthMember;
+import com.crm.back.secret.dto.AuthMemberData;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @Tag(name = "Customer API", description = "고객/담당자 관리 API")
 @RestController
@@ -39,17 +42,19 @@ public class CustomerController {
     @ApiResponse(responseCode = "201", description = "고객 등록 성공")
     @PostMapping
     public ResponseEntity<Void> createCustomer(
+            @AuthMember AuthMemberData member,
             @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody CustomerCreateRequest dto) {
-        customerService.createCustomer(teamId, dto);
+        customerService.createCustomer(teamId, dto, member);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @Operation(summary = "고객 목록 조회", description = "전체 고객 목록 또는 특정 소속으로 필터링된 고객 목록을 조회합니다.")
     @GetMapping
     public ResponseEntity<List<CustomerListResponse>> getCustomers(
+            @AuthMember AuthMemberData member,
             @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId) {
-        List<CustomerListResponse> result = customerService.getCustomers(teamId);
+        List<CustomerListResponse> result = customerService.getCustomers(teamId, member);
         return ResponseEntity.ok(result);
     }
 
@@ -58,9 +63,10 @@ public class CustomerController {
     @ApiResponse(responseCode = "404", description = "고객을 찾을 수 없음")
     @GetMapping("/{id}")
     public ResponseEntity<CustomerDetailResponse> getCustomer(
-            @PathVariable("id") UUID id,
-            @RequestParam(name = "teamId") UUID teamId) {
-        CustomerDetailResponse result = customerService.getCustomer(teamId, id);
+            @AuthMember AuthMemberData member,
+            @Parameter(description = "고객 ID", required = true) @PathVariable("id") UUID id,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId) {
+        CustomerDetailResponse result = customerService.getCustomer(teamId, id, member);
         return ResponseEntity.ok(result);
     }
 
@@ -69,10 +75,11 @@ public class CustomerController {
     @ApiResponse(responseCode = "404", description = "고객을 찾을 수 없음")
     @PutMapping("/{id}")
     public ResponseEntity<CustomerDetailResponse> updateCustomer(
-            @PathVariable("id") UUID id,
-            @RequestParam(name = "teamId") UUID teamId,
+            @AuthMember AuthMemberData member,
+            @Parameter(description = "고객 ID", required = true) @PathVariable("id") UUID id,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
             @Valid @RequestBody CustomerUpdateRequest dto) {
-        CustomerDetailResponse result = customerService.updateCustomer(teamId, id, dto);
+        CustomerDetailResponse result = customerService.updateCustomer(teamId, id, dto, member);
         return ResponseEntity.ok(result);
     }
 
@@ -81,9 +88,10 @@ public class CustomerController {
     @ApiResponse(responseCode = "404", description = "고객을 찾을 수 없음")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteCustomer(
-            @PathVariable("id") UUID id,
-            @RequestParam(name = "teamId") UUID teamId) {
-        customerService.deleteCustomer(teamId, id);
+            @AuthMember AuthMemberData member,
+            @Parameter(description = "고객 ID", required = true) @PathVariable("id") UUID id,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId) {
+        customerService.deleteCustomer(teamId, id, member);
         return ResponseEntity.noContent().build();
     }
 }

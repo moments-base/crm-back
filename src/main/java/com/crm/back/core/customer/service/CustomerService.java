@@ -3,52 +3,74 @@ package com.crm.back.core.customer.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.crm.back.config.exception.EntityNotFoundException;
+import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.core.customer.dto.CustomerRequest.CustomerCreateRequest;
 import com.crm.back.core.customer.dto.CustomerRequest.CustomerUpdateRequest;
 import com.crm.back.core.customer.dto.CustomerResponse.CustomerDetailResponse;
 import com.crm.back.core.customer.dto.CustomerResponse.CustomerListResponse;
 import com.crm.back.data.entity.basic.Team;
 import com.crm.back.data.entity.customer.Customer;
+import com.crm.back.data.repository.basic.TeamMemberRepository;
 import com.crm.back.data.repository.basic.TeamRepository;
 import com.crm.back.data.repository.customer.CustomerRepository;
+import com.crm.back.secret.dto.AuthMemberData;
+
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final TeamMemberRepository teamMemberRepository;
     private final TeamRepository teamRepository;
 
     @Transactional
-    public void createCustomer(UUID teamId, CustomerCreateRequest request) {
+    public void createCustomer(
+        UUID teamId,
+        CustomerCreateRequest dto,
+        AuthMemberData authMemberData
+    ) {
+        validateTeamMembership(teamId, authMemberData.id());
+
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "팀을 찾을 수 없습니다. (ID: " + teamId + ")"));
 
         Customer customer = Customer.builder()
                 .team(team)
-                .name(request.name())
-                .affiliation(request.affiliation())
-                .email(request.email())
-                .phoneNumber(request.phoneNumber())
-                .summary(request.summary())
+                .name(dto.name())
+                .affiliation(dto.affiliation())
+                .email(dto.email())
+                .phoneNumber(dto.phoneNumber())
+                .summary(dto.summary())
                 .build();
 
         team.addCustomer(customer);
         customerRepository.save(customer);
     }
 
-    public CustomerDetailResponse getCustomer(UUID teamId, UUID id) {
-        Customer customer = findCustomer(teamId, id);
+    @Transactional(readOnly = true)
+    public CustomerDetailResponse getCustomer(
+        UUID teamId,
+        UUID customerId,
+        AuthMemberData authMemberData
+    ) {
+        Customer customer = findCustomer(teamId, customerId, authMemberData);
         return CustomerDetailResponse.from(customer);
     }
 
-    public List<CustomerListResponse> getCustomers(UUID teamId) {
+    @Transactional(readOnly = true)
+    public List<CustomerListResponse> getCustomers(
+        UUID teamId,
+        AuthMemberData authMemberData
+    ) {
+        validateTeamMembership(teamId, authMemberData.id());
+
         List<Customer> customers = customerRepository.findByTeamId(teamId);
         return customers.stream()
                 .map(CustomerListResponse::from)
@@ -56,27 +78,48 @@ public class CustomerService {
     }
 
     @Transactional
-    public CustomerDetailResponse updateCustomer(UUID teamId, UUID id, CustomerUpdateRequest request) {
-        Customer customer = findCustomer(teamId, id);
+    public CustomerDetailResponse updateCustomer(
+        UUID teamId,
+        UUID customerId,
+        CustomerUpdateRequest dto,
+        AuthMemberData authMemberData
+    ) {
+        Customer customer = findCustomer(teamId, customerId, authMemberData);
 
         customer.update(
-                request.name(),
-                request.affiliation(),
-                request.email(),
-                request.phoneNumber(),
-                request.summary());
+                dto.name(),
+                dto.affiliation(),
+                dto.email(),
+                dto.phoneNumber(),
+                dto.summary());
         return CustomerDetailResponse.from(customer);
     }
 
     @Transactional
-    public void deleteCustomer(UUID teamId, UUID id) {
-        Customer customer = findCustomer(teamId, id);
+    public void deleteCustomer(
+        UUID teamId,
+        UUID customerId,
+        AuthMemberData authMemberData
+    ) {
+        Customer customer = findCustomer(teamId, customerId, authMemberData);
         customerRepository.delete(customer);
     }
 
-    private Customer findCustomer(UUID teamId, UUID customerId) {
+    private Customer findCustomer(
+        UUID teamId,
+        UUID customerId,
+        AuthMemberData authMemberData
+    ) {
+        validateTeamMembership(teamId, authMemberData.id());
+
         return customerRepository.findByIdAndTeamId(customerId, teamId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "고객을 찾을 수 없습니다. (ID: " + customerId + ")"));
+    }
+
+    private void validateTeamMembership(UUID teamId, UUID memberId) {
+        if (!teamMemberRepository.existsByTeamIdAndMemberId(teamId, memberId)) {
+            throw new ForbiddenException("해당 팀에 대한 접근 권한이 없습니다.");
+        }
     }
 }
