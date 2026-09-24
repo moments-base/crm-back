@@ -35,11 +35,12 @@ public final class CookieUtils {
     }
 
     public static Optional<String> getCookieValue(HttpServletRequest request, String cookieName) {
-        if (request.getCookies() == null) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
             return Optional.empty();
         }
-        return Arrays.stream(request.getCookies())
-                .filter(c -> cookieName.equals(c.getName()))
+        return Arrays.stream(cookies)
+                .filter(c -> c != null && cookieName.equals(c.getName()))
                 .map(Cookie::getValue)
                 .findFirst();
     }
