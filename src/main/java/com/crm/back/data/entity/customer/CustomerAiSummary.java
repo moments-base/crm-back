@@ -35,7 +35,7 @@ public class CustomerAiSummary extends BaseEntity {
 
     @Setter
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "customer_id", nullable = false, comment = "고객 식별자")
+    @JoinColumn(name = "customer_id", nullable = false, comment = "고객 식별자", updatable = false)
     private Customer customer;
 
     @Column(columnDefinition = "TEXT", comment = "고객 핵심 간단 요약")

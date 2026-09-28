@@ -46,16 +46,12 @@ public class Customer extends BaseEntity {
 
     @Column(nullable = false, comment = "고객 이름")
     private String name;
-
     @Column(comment = "고객 소속")
     private String affiliation;
-
     @Column(comment = "이메일 주소")
     private String email;
-
     @Column(comment = "전화번호")
     private String phoneNumber;
-
     @Column(columnDefinition = "TEXT", comment = "고객 요약")
     private String summary;
 
@@ -69,19 +65,13 @@ public class Customer extends BaseEntity {
     private List<CustomerMemo> memos = new ArrayList<>();
 
     public void addMemo(CustomerMemo memo) {
-        if (memo == null) {
-            return;
-        }
-
+        if (memo == null) return;
         this.memos.add(memo);
         memo.setCustomer(this);
     }
 
     public void removeMemo(CustomerMemo memo) {
-        if (memo == null) {
-            return;
-        }
-
+        if (memo == null) return;
         this.memos.remove(memo);
         memo.setCustomer(null);
     }
@@ -92,14 +82,10 @@ public class Customer extends BaseEntity {
     private List<CustomerAiSummary> aiSummaries = new ArrayList<>();
 
     public void addAiSummary(CustomerAiSummary aiSummary) {
-        if (aiSummary == null) {
-            return;
-        }
-
+        if (aiSummary == null) return;
         this.aiSummaries.add(aiSummary);
         aiSummary.setCustomer(this);
     }
-
 
     public void update(String name, String affiliation, String email, String phoneNumber, String summary) {
         this.name = name;
