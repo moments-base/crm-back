@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.crm.back.core.calender.dto.CalenderRequest.Create;
 import com.crm.back.core.calender.dto.CalenderRequest.Update;
-import com.crm.back.core.calender.dto.CalenderRequest.UpdateAiData;
 import com.crm.back.core.calender.dto.CalenderResponse;
 import com.crm.back.core.calender.service.CalenderService;
 import com.crm.back.secret.annotation.AuthMember;
@@ -87,17 +86,6 @@ public class CalenderController {
             @Valid @RequestBody Update request
     ) {
         return ResponseEntity.ok(calenderService.update(teamId, calenderId, request, member));
-    }
-
-    @Operation(summary = "일정 AI 데이터 수정")
-    @PatchMapping("/{calenderId}/ai-data")
-    public ResponseEntity<CalenderResponse> updateAiData(
-            @AuthMember AuthMemberData member,
-            @RequestParam(name = "teamId") UUID teamId,
-            @PathVariable("calenderId") UUID calenderId,
-            @Valid @RequestBody UpdateAiData request
-    ) {
-        return ResponseEntity.ok(calenderService.updateAiData(teamId, calenderId, request, member));
     }
 
     @Operation(summary = "일정 활성화")

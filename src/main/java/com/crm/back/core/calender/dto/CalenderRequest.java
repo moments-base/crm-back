@@ -24,7 +24,6 @@ public final class CalenderRequest {
             @NotBlank(message = "제목은 필수입니다.")
             @Schema(example = "고객 미팅") String title,
 
-            @NotBlank(message = "내용은 필수입니다.")
             @Schema(example = "신규 계약 관련 미팅") String content
     ) {
     }
@@ -35,15 +34,8 @@ public final class CalenderRequest {
             LocalDateTime endTime,
             UUID customerId,
             @NotBlank(message = "제목은 필수입니다.") String title,
-            @NotBlank(message = "내용은 필수입니다.") String content
+            String content
     ) {
     }
 
-    @Schema(description = "일정 AI 데이터 수정 요청")
-    public record UpdateAiData(
-            @Schema(description = "AI 요약") String aiSummary,
-            @Schema(description = "AI 목적") String aiObjectives,
-            @Schema(description = "AI 고객 상태") String aiCustomerStatus
-    ) {
-    }
 }

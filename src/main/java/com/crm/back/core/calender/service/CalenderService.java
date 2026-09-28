@@ -11,7 +11,6 @@ import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.core.calender.dto.CalenderRequest.Create;
 import com.crm.back.core.calender.dto.CalenderRequest.Update;
-import com.crm.back.core.calender.dto.CalenderRequest.UpdateAiData;
 import com.crm.back.core.calender.dto.CalenderResponse;
 import com.crm.back.data.entity.basic.Team;
 import com.crm.back.data.entity.calender.Calender;
@@ -101,22 +100,6 @@ public class CalenderService {
                 request.content()
         );
 
-        return CalenderResponse.from(calender);
-    }
-
-    @Transactional
-    public CalenderResponse updateAiData(
-            UUID teamId,
-            UUID calenderId,
-            UpdateAiData request,
-            AuthMemberData authMemberData
-    ) {
-        Calender calender = findCalender(teamId, calenderId, authMemberData);
-        calender.updateAiData(
-                request.aiSummary(),
-                request.aiObjectives(),
-                request.aiCustomerStatus()
-        );
         return CalenderResponse.from(calender);
     }
 

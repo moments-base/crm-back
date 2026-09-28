@@ -52,7 +52,7 @@ public class Calender extends BaseEntity {
     @Column(nullable = false, comment = "일정 제목")
     private String title;
 
-    @Column(nullable = false, columnDefinition = "TEXT", comment = "일정 내용")
+    @Column(columnDefinition = "TEXT", comment = "일정 내용")
     private String content;
 
     @Builder.Default
