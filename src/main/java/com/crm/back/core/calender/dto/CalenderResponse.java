@@ -44,8 +44,7 @@ public record CalenderResponse(
             LocalDateTime time,
             LocalDateTime endTime,
             String title,
-            String content,
-            boolean active
+            String content
     ) {
         public static BasicInfo from(Calender calender) {
             return BasicInfo.builder()
@@ -53,7 +52,6 @@ public record CalenderResponse(
                     .endTime(calender.getEndTime())
                     .title(calender.getTitle())
                     .content(calender.getContent())
-                    .active(calender.isActive())
                     .build();
         }
     }
