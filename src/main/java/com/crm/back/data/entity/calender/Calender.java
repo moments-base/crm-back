@@ -51,7 +51,7 @@ public class Calender extends BaseEntity {
     private LocalDateTime endTime;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id", updatable = false, comment = "고객 식별자")
+    @JoinColumn(name = "customer_id", comment = "고객 식별자")
     private Customer customer;
 
     @Column(nullable = false, comment = "일정 제목")
