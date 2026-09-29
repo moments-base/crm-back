@@ -5,12 +5,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import com.crm.back.data.entity.customerFunnel.CustomerFunnel;
 import com.crm.back.data.entity.customerFunnel.CustomerFunnelStatus;
 
-@Repository
 public interface CustomerFunnelRepository extends JpaRepository<CustomerFunnel, UUID> {
 
     List<CustomerFunnel> findByTeamIdOrderByCreatedAtDesc(UUID teamId);

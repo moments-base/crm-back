@@ -3,6 +3,9 @@ package com.crm.back.data.entity.calender;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 import com.crm.back.data.entity.basic.BaseEntity;
 import com.crm.back.data.entity.basic.Team;
 import com.crm.back.data.entity.customer.Customer;
@@ -23,6 +26,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
+@SQLDelete(sql = "UPDATE calenders SET deleted = true WHERE id = ? AND deleted = false")
+@SQLRestriction("deleted = false")
 @Table(name = "calenders")
 @Getter
 @Builder

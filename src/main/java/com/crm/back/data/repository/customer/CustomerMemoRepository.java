@@ -6,9 +6,7 @@ import java.util.UUID;
 
 import com.crm.back.data.entity.customer.CustomerMemo;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
-@Repository
 public interface CustomerMemoRepository extends JpaRepository<CustomerMemo, UUID> {
 
     List<CustomerMemo> findByCustomerIdOrderByCreatedAtDesc(UUID customerId);
