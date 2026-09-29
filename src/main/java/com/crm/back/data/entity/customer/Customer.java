@@ -4,8 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 import com.crm.back.data.entity.basic.BaseEntity;
 import com.crm.back.data.entity.basic.Team;
+import com.crm.back.data.entity.calender.Calender;
+import com.crm.back.data.entity.customerFunnel.CustomerFunnel;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -27,6 +32,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@SQLDelete(sql = "UPDATE customers SET deleted = true WHERE id = ? AND deleted = false")
+@SQLRestriction("deleted = false")
 @Table(name = "customers")
 @Getter
 @Builder
@@ -80,6 +87,14 @@ public class Customer extends BaseEntity {
     @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("createdAt DESC")
     private List<CustomerAiSummary> aiSummaries = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.REMOVE)
+    private List<CustomerFunnel> funnels = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.REMOVE)
+    private List<Calender> calenders = new ArrayList<>();
 
     public void addAiSummary(CustomerAiSummary aiSummary) {
         if (aiSummary == null) return;

@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 import com.crm.back.data.entity.customer.Customer;
 
 import jakarta.persistence.Column;
@@ -20,6 +23,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
+@SQLDelete(sql = "UPDATE teams SET deleted = true WHERE id = ? AND deleted = false")
+@SQLRestriction("deleted = false")
 @Table(name = "teams")
 @Getter
 @Builder

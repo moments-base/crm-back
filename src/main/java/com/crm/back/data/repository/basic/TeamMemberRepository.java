@@ -8,9 +8,7 @@ import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.Team;
 import com.crm.back.data.entity.basic.TeamMember;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
-@Repository
 public interface TeamMemberRepository extends JpaRepository<TeamMember, UUID> {
 
     boolean existsByTeamIdAndMemberId(UUID teamId, UUID memberId);

@@ -2,6 +2,9 @@ package com.crm.back.data.entity.customer;
 
 import java.util.UUID;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 import com.crm.back.data.entity.basic.BaseEntity;
 
 import jakarta.persistence.Column;
@@ -21,6 +24,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@SQLDelete(sql = "UPDATE customer_memos SET deleted = true WHERE id = ? AND deleted = false")
+@SQLRestriction("deleted = false")
 @Table(name = "customer_memos")
 @Getter
 @Builder

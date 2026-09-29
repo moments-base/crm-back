@@ -3,6 +3,9 @@ package com.crm.back.data.entity.basic;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -19,6 +22,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
+@SQLDelete(sql = "UPDATE refresh_tokens SET deleted = true WHERE id = ? AND deleted = false")
+@SQLRestriction("deleted = false")
 @Table(name = "refresh_tokens")
 @Getter
 @Builder
