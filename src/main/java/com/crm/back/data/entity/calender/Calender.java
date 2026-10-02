@@ -57,34 +57,30 @@ public class Calender extends BaseEntity {
     @Column(nullable = false, comment = "일정 제목")
     private String title;
 
-    @Column(columnDefinition = "TEXT", comment = "일정 내용")
+    @Column(columnDefinition = "TEXT", comment = "일정 목표")
     private String content;
 
     @Builder.Default
     @Column(nullable = false, comment = "일정 활성화 여부")
     private boolean active = true;
 
-    @Column(columnDefinition = "TEXT", comment = "AI 요약")
-    private String aiSummary;
+    @Column(columnDefinition = "TEXT", comment = "일정 결과")
+    private String result;
 
-    @Column(columnDefinition = "TEXT", comment = "AI 목적")
-    private String aiObjectives;
-
-    @Column(columnDefinition = "TEXT", comment = "AI 고객 상태")
-    private String aiCustomerStatus;
-
-    public void update(LocalDateTime time, LocalDateTime endTime, Customer customer, String title, String content) {
+    public void update(
+            LocalDateTime time,
+            LocalDateTime endTime,
+            Customer customer,
+            String title,
+            String content,
+            String result
+    ) {
         this.time = time;
         this.endTime = endTime;
         this.customer = customer;
         this.title = title;
         this.content = content;
-    }
-
-    public void updateAiData(String aiSummary, String aiObjectives, String aiCustomerStatus) {
-        this.aiSummary = aiSummary;
-        this.aiObjectives = aiObjectives;
-        this.aiCustomerStatus = aiCustomerStatus;
+        this.result = result;
     }
 
     public void activate() {

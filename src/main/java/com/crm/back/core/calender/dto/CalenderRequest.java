@@ -24,7 +24,9 @@ public final class CalenderRequest {
             @NotBlank(message = "제목은 필수입니다.")
             @Schema(example = "고객 미팅") String title,
 
-            @Schema(example = "신규 계약 관련 미팅") String content
+            @Schema(example = "신규 계약 관련 미팅") String content,
+
+            @Schema(description = "일정 결과", example = "미팅 완료 후 견적서 전달") String result
     ) {
     }
 
@@ -34,7 +36,8 @@ public final class CalenderRequest {
             LocalDateTime endTime,
             UUID customerId,
             @NotBlank(message = "제목은 필수입니다.") String title,
-            String content
+            String content,
+            @Schema(description = "일정 결과") String result
     ) {
     }
 

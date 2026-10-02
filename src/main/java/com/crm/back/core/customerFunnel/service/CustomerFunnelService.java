@@ -11,6 +11,7 @@ import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.core.customerFunnel.dto.CustomerFunnelRequest.Create;
 import com.crm.back.core.customerFunnel.dto.CustomerFunnelRequest.Update;
 import com.crm.back.core.customerFunnel.dto.CustomerFunnelResponse;
+import com.crm.back.core.customer.event.CustomerSummaryEventPublisher;
 import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customerFunnel.CustomerFunnel;
@@ -31,6 +32,7 @@ public class CustomerFunnelService {
     private final TeamMemberRepository teamMemberRepository;
     private final TeamRepository teamRepository;
     private final CustomerRepository customerRepository;
+    private final CustomerSummaryEventPublisher customerSummaryEventPublisher;
 
     @Transactional
     public CustomerFunnelResponse create(
@@ -53,7 +55,9 @@ public class CustomerFunnelService {
                 .summary(request.summary())
                 .build();
 
-        return CustomerFunnelResponse.from(customerFunnelRepository.save(funnel));
+        CustomerFunnel savedFunnel = customerFunnelRepository.save(funnel);
+        customerSummaryEventPublisher.publish(customer.getId());
+        return CustomerFunnelResponse.from(savedFunnel);
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +95,7 @@ public class CustomerFunnelService {
         AuthMemberData authMemberData
     ) {
         CustomerFunnel funnel = findCustomerFunnel(teamId, funnelId, authMemberData);
+        UUID previousCustomerId = funnel.getCustomer().getId();
         Customer customer = findCustomer(teamId, request.customerId());
 
         funnel.update(
@@ -102,6 +107,7 @@ public class CustomerFunnelService {
         );
         funnel.changeStatus(request.status());
 
+        customerSummaryEventPublisher.publish(previousCustomerId, customer.getId());
         return CustomerFunnelResponse.from(funnel);
     }
 
@@ -112,7 +118,9 @@ public class CustomerFunnelService {
         AuthMemberData authMemberData
     ) {
         CustomerFunnel funnel = findCustomerFunnel(teamId, funnelId, authMemberData);
+        UUID customerId = funnel.getCustomer().getId();
         customerFunnelRepository.delete(funnel);
+        customerSummaryEventPublisher.publish(customerId);
     }
 
     private Team findTeam(UUID teamId) {
