@@ -6,7 +6,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.crm.back.config.exception.ForbiddenException;
+import com.crm.back.core.team.dto.TeamRequest.UpdateName;
 import com.crm.back.core.team.dto.TeamResponse.MyTeamResponse;
+import com.crm.back.data.entity.team.Team;
+import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.team.TeamMemberRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -22,5 +26,15 @@ public class TeamService {
         return teamMemberRepository.findByMemberId(memberId).stream()
                 .map(teamMember -> MyTeamResponse.from(teamMember.getTeam()))
                 .toList();
+    }
+
+    @Transactional
+    public MyTeamResponse updateName(UUID teamId, UpdateName request, UUID memberId) {
+        TeamMember teamMember = teamMemberRepository.findByTeamIdAndMemberId(teamId, memberId)
+                .orElseThrow(() -> new ForbiddenException("해당 팀에 접근할 권한이 없습니다."));
+
+        Team team = teamMember.getTeam();
+        team.updateName(request.name());
+        return MyTeamResponse.from(team);
     }
 }
