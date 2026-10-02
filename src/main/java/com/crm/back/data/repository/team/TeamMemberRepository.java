@@ -1,17 +1,19 @@
-package com.crm.back.data.repository.basic;
+package com.crm.back.data.repository.team;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.crm.back.data.entity.basic.Member;
-import com.crm.back.data.entity.basic.Team;
-import com.crm.back.data.entity.basic.TeamMember;
+import com.crm.back.data.entity.team.Team;
+import com.crm.back.data.entity.team.TeamMember;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TeamMemberRepository extends JpaRepository<TeamMember, UUID> {
 
     boolean existsByTeamIdAndMemberId(UUID teamId, UUID memberId);
+    
+    Optional<TeamMember> findByTeamIdAndMemberId(UUID teamId, UUID memberId);
 
     List<TeamMember> findByMember(Member member);
 

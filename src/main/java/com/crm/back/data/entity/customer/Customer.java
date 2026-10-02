@@ -8,7 +8,7 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.crm.back.data.entity.basic.BaseEntity;
-import com.crm.back.data.entity.basic.Team;
+import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.entity.calender.Calender;
 import com.crm.back.data.entity.customerFunnel.CustomerFunnel;
 

@@ -1,4 +1,4 @@
-package com.crm.back.data.entity.basic;
+package com.crm.back.data.entity.team;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
+import com.crm.back.data.entity.basic.BaseEntity;
 import com.crm.back.data.entity.customer.Customer;
 
 import jakarta.persistence.Column;
@@ -15,6 +16,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -57,5 +59,19 @@ public class Team extends BaseEntity {
 
         this.customers.add(customer);
         customer.setTeam(this);
+    }
+
+    @OrderBy("createdAt DESC")
+    @Builder.Default
+    @OneToMany(mappedBy = "team")
+    private List<TeamProduct> teamProducts = new ArrayList<>();
+
+    public void addTeamProduct(TeamProduct teamProduct) {
+        if (teamProduct == null) {
+            return;
+        }
+
+        this.teamProducts.add(teamProduct);
+        teamProduct.setTeam(this);
     }
 }

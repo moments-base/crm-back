@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.crm.back.core.team.dto.TeamResponse.MyTeamResponse;
-import com.crm.back.data.repository.basic.TeamMemberRepository;
+import com.crm.back.data.repository.team.TeamMemberRepository;
 
 import lombok.RequiredArgsConstructor;
 
