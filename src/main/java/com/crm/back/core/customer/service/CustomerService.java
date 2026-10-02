@@ -12,10 +12,10 @@ import com.crm.back.core.customer.dto.CustomerRequest.CustomerCreateRequest;
 import com.crm.back.core.customer.dto.CustomerRequest.CustomerUpdateRequest;
 import com.crm.back.core.customer.dto.CustomerResponse.CustomerDetailResponse;
 import com.crm.back.core.customer.dto.CustomerResponse.CustomerListResponse;
-import com.crm.back.data.entity.basic.Team;
+import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.entity.customer.Customer;
-import com.crm.back.data.repository.basic.TeamMemberRepository;
-import com.crm.back.data.repository.basic.TeamRepository;
+import com.crm.back.data.repository.team.TeamMemberRepository;
+import com.crm.back.data.repository.team.TeamRepository;
 import com.crm.back.data.repository.customer.CustomerRepository;
 import com.crm.back.secret.dto.AuthMemberData;
 

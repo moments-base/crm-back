@@ -13,12 +13,12 @@ import com.crm.back.core.auth.dto.UserResponse;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.RefreshToken;
 import com.crm.back.data.entity.basic.Role;
-import com.crm.back.data.entity.basic.Team;
-import com.crm.back.data.entity.basic.TeamMember;
+import com.crm.back.data.entity.team.Team;
+import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.basic.MemberRepository;
 import com.crm.back.data.repository.basic.RefreshTokenRepository;
-import com.crm.back.data.repository.basic.TeamMemberRepository;
-import com.crm.back.data.repository.basic.TeamRepository;
+import com.crm.back.data.repository.team.TeamMemberRepository;
+import com.crm.back.data.repository.team.TeamRepository;
 import com.crm.back.core.auth.client.GoogleOAuthClient;
 import com.crm.back.secret.jwt.JwtTokenProvider;
 

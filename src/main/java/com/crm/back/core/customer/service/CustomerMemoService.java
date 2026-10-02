@@ -8,18 +8,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.ForbiddenException;
-import com.crm.back.core.ai.client.OpenAiClient;
-import com.crm.back.core.ai.dto.OpenAiChatResponse;
 import com.crm.back.core.customer.dto.CustomerMemoRequest.Create;
 import com.crm.back.core.customer.dto.CustomerMemoRequest.Update;
 import com.crm.back.core.customer.dto.CustomerMemoResponse;
-import com.crm.back.core.customer.promptManager.CustomerAiSummaryPromptManager;
-import com.crm.back.core.customer.promptManager.CustomerAiSummaryResult;
+import com.crm.back.core.customer.agentManager.AgentManager;
 import com.crm.back.data.entity.customer.Customer;
-import com.crm.back.data.entity.customer.CustomerAiSummary;
 import com.crm.back.data.entity.customer.CustomerMemo;
-import com.crm.back.data.repository.basic.TeamMemberRepository;
-import com.crm.back.data.repository.customer.CustomerAiSummaryRepository;
+import com.crm.back.data.repository.team.TeamMemberRepository;
 import com.crm.back.data.repository.customer.CustomerMemoRepository;
 import com.crm.back.data.repository.customer.CustomerRepository;
 import com.crm.back.secret.dto.AuthMemberData;
@@ -35,10 +30,8 @@ public class CustomerMemoService {
     private final CustomerRepository customerRepository;
     private final CustomerMemoRepository customerMemoRepository;
     private final TeamMemberRepository teamMemberRepository;
-    private final CustomerAiSummaryRepository customerAiSummaryRepository;
 
-    private final CustomerAiSummaryPromptManager customerAiSummaryPromptManager;
-    private final OpenAiClient openAiClient;
+    private final AgentManager agentManager;
 
     @Transactional
     public CustomerMemoResponse create(
@@ -54,7 +47,7 @@ public class CustomerMemoService {
         customer.addMemo(memo);
         CustomerMemo savedMemo = customerMemoRepository.save(memo);
 
-        generateCustomerSummary(customer);
+        agentManager.generateCustomerSummary(customer);
 
         return CustomerMemoResponse.from(savedMemo);
     }
@@ -81,7 +74,7 @@ public class CustomerMemoService {
         CustomerMemo memo = findMemo(customerId, memoId);
         memo.updateContent(request.content());
 
-        generateCustomerSummary(customer);
+        agentManager.generateCustomerSummary(customer);
 
         return CustomerMemoResponse.from(memo);
     }
@@ -96,27 +89,7 @@ public class CustomerMemoService {
         CustomerMemo memo = findMemo(customerId, memoId);
         customer.removeMemo(memo);
 
-        generateCustomerSummary(customer);
-    }
-
-    private void generateCustomerSummary(
-            Customer customer) {
-        String prompt = customerAiSummaryPromptManager.buildCustomerSummaryPrompt(customer);
-        log.info("Generating customer summary with OpenAI for customer ID: {}", customer.getId());
-
-        OpenAiChatResponse response = openAiClient.sendPrompt(prompt);
-        CustomerAiSummaryResult summaryResult = customerAiSummaryPromptManager.extractSummaryResult(response);
-
-        CustomerAiSummary customerAiSummary = CustomerAiSummary.builder()
-                .customer(customer)
-                .summary(summaryResult.summary())
-                .keyNeeds(summaryResult.keyNeeds())
-                .progress(summaryResult.progress())
-                .nextAction(summaryResult.nextAction())
-                .build();
-
-        customer.addAiSummary(customerAiSummary);
-        customerAiSummaryRepository.save(customerAiSummary);
+        agentManager.generateCustomerSummary(customer);
     }
 
     private Customer findCustomer(
