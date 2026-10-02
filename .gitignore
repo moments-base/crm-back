@@ -22,7 +22,7 @@ bin/
 out/
 
 ### NetBeans ###
-bin/
+/bin
 /nbproject/private/
 /nbbuild/
 /dist/
