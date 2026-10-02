@@ -12,6 +12,7 @@ import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.core.calender.dto.CalenderRequest.Create;
 import com.crm.back.core.calender.dto.CalenderRequest.Update;
 import com.crm.back.core.calender.dto.CalenderResponse;
+import com.crm.back.core.customer.event.CustomerSummaryEventPublisher;
 import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.entity.calender.Calender;
 import com.crm.back.data.entity.customer.Customer;
@@ -31,6 +32,7 @@ public class CalenderService {
     private final TeamMemberRepository teamMemberRepository;
     private final TeamRepository teamRepository;
     private final CustomerRepository customerRepository;
+    private final CustomerSummaryEventPublisher customerSummaryEventPublisher;
 
     @Transactional
     public CalenderResponse create(UUID teamId, Create request, AuthMemberData authMemberData) {
@@ -47,9 +49,12 @@ public class CalenderService {
                 .customer(customer)
                 .title(request.title())
                 .content(request.content())
+                .result(request.result())
                 .build();
 
-        return CalenderResponse.from(calenderRepository.save(calender));
+        Calender savedCalender = calenderRepository.save(calender);
+        customerSummaryEventPublisher.publish(customerId(customer));
+        return CalenderResponse.from(savedCalender);
     }
 
     @Transactional(readOnly = true)
@@ -90,6 +95,7 @@ public class CalenderService {
     ) {
         Calender calender = findCalender(teamId, calenderId, authMemberData);
         validatePeriod(request.time(), request.endTime());
+        UUID previousCustomerId = customerId(calender.getCustomer());
         Customer customer = findCustomerIfPresent(teamId, request.customerId());
 
         calender.update(
@@ -97,9 +103,11 @@ public class CalenderService {
                 request.endTime(),
                 customer,
                 request.title(),
-                request.content()
+                request.content(),
+                request.result()
         );
 
+        customerSummaryEventPublisher.publish(previousCustomerId, customerId(customer));
         return CalenderResponse.from(calender);
     }
 
@@ -107,13 +115,16 @@ public class CalenderService {
     public CalenderResponse activate(UUID teamId, UUID calenderId, AuthMemberData authMemberData) {
         Calender calender = findCalender(teamId, calenderId, authMemberData);
         calender.activate();
+        customerSummaryEventPublisher.publish(customerId(calender.getCustomer()));
         return CalenderResponse.from(calender);
     }
 
     @Transactional
     public void delete(UUID teamId, UUID calenderId, AuthMemberData authMemberData) {
         Calender calender = findCalender(teamId, calenderId, authMemberData);
+        UUID customerId = customerId(calender.getCustomer());
         calenderRepository.delete(calender);
+        customerSummaryEventPublisher.publish(customerId);
     }
 
     private Calender findCalender(UUID teamId, UUID calenderId, AuthMemberData authMemberData) {
@@ -136,6 +147,10 @@ public class CalenderService {
         return customerRepository.findByIdAndTeamId(customerId, teamId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "고객을 찾을 수 없습니다. (ID: " + customerId + ")"));
+    }
+
+    private UUID customerId(Customer customer) {
+        return customer != null ? customer.getId() : null;
     }
 
     private void validateTeamMembership(UUID teamId, UUID memberId) {

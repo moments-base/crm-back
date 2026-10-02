@@ -11,9 +11,9 @@ import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.core.customer.dto.CustomerMemoRequest.Create;
 import com.crm.back.core.customer.dto.CustomerMemoRequest.Update;
 import com.crm.back.core.customer.dto.CustomerMemoResponse;
-import com.crm.back.core.customer.agentManager.AgentManager;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerMemo;
+import com.crm.back.core.customer.event.CustomerSummaryEventPublisher;
 import com.crm.back.data.repository.team.TeamMemberRepository;
 import com.crm.back.data.repository.customer.CustomerMemoRepository;
 import com.crm.back.data.repository.customer.CustomerRepository;
@@ -31,7 +31,7 @@ public class CustomerMemoService {
     private final CustomerMemoRepository customerMemoRepository;
     private final TeamMemberRepository teamMemberRepository;
 
-    private final AgentManager agentManager;
+    private final CustomerSummaryEventPublisher customerSummaryEventPublisher;
 
     @Transactional
     public CustomerMemoResponse create(
@@ -47,7 +47,7 @@ public class CustomerMemoService {
         customer.addMemo(memo);
         CustomerMemo savedMemo = customerMemoRepository.save(memo);
 
-        agentManager.generateCustomerSummary(customer);
+        customerSummaryEventPublisher.publish(customer.getId());
 
         return CustomerMemoResponse.from(savedMemo);
     }
@@ -74,7 +74,7 @@ public class CustomerMemoService {
         CustomerMemo memo = findMemo(customerId, memoId);
         memo.updateContent(request.content());
 
-        agentManager.generateCustomerSummary(customer);
+        customerSummaryEventPublisher.publish(customer.getId());
 
         return CustomerMemoResponse.from(memo);
     }
@@ -89,7 +89,7 @@ public class CustomerMemoService {
         CustomerMemo memo = findMemo(customerId, memoId);
         customer.removeMemo(memo);
 
-        agentManager.generateCustomerSummary(customer);
+        customerSummaryEventPublisher.publish(customer.getId());
     }
 
     private Customer findCustomer(
