@@ -1,0 +1,71 @@
+package com.crm.back.core.mail.google.send.controller;
+
+import java.util.Base64;
+import java.util.UUID;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
+import com.crm.back.core.mail.google.send.dto.GmailSendResponse;
+import com.crm.back.core.mail.google.send.dto.GmailMessageReadStatusResponse;
+import com.crm.back.core.mail.google.send.service.GmailMessageService;
+import com.crm.back.core.mail.google.send.service.GmailMessageRecordService;
+import com.crm.back.secret.annotation.AuthMember;
+import com.crm.back.secret.dto.AuthMemberData;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@Tag(name = "Gmail Message API", description = "연결된 Gmail 계정으로 메일을 발송하는 API")
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/mail/google/messages")
+public class GmailMessageController {
+
+    private static final byte[] TRANSPARENT_GIF = Base64.getDecoder()
+            .decode("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=");
+
+    private final GmailMessageService gmailMessageService;
+    private final GmailMessageRecordService gmailMessageRecordService;
+
+    @Operation(summary = "Gmail 메일 발송")
+    @PostMapping("/send")
+    public ResponseEntity<GmailSendResponse> send(
+            @AuthMember AuthMemberData member,
+            @Valid @RequestBody GmailSendRequest request
+    ) {
+        return ResponseEntity.ok(gmailMessageService.send(member.id(), request));
+    }
+
+    @Operation(hidden = true)
+    @GetMapping("/read/{messageId}")
+    public ResponseEntity<byte[]> readMail(@PathVariable UUID messageId) {
+        gmailMessageRecordService.markOpened(messageId);
+
+        return ResponseEntity.ok()
+            .contentType(MediaType.IMAGE_GIF)
+            .contentLength(TRANSPARENT_GIF.length)
+            .header(HttpHeaders.CACHE_CONTROL, "no-store, no-cache, must-revalidate, max-age=0")
+            .header(HttpHeaders.PRAGMA, "no-cache")
+            .body(TRANSPARENT_GIF);
+    }
+
+    @Operation(summary = "Gmail 메일 읽음 상태 조회")
+    @GetMapping("/{messageId}/read-status")
+    public ResponseEntity<GmailMessageReadStatusResponse> readStatus(
+            @AuthMember AuthMemberData member,
+            @PathVariable UUID messageId
+    ) {
+        return ResponseEntity.ok(gmailMessageRecordService.getReadStatus(messageId, member.id()));
+    }
+}

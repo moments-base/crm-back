@@ -1,0 +1,124 @@
+package com.crm.back.core.mail.google.send.mime;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
+
+import lombok.RequiredArgsConstructor;
+
+@Component
+@RequiredArgsConstructor
+public class GmailMimeMessageFactory {
+
+    private final GmailReadReceiptRenderer readReceiptRenderer;
+
+    public String create(String from, GmailSendRequest request, String readReceiptUrl) {
+        if (from == null || from.indexOf('\r') >= 0 || from.indexOf('\n') >= 0) {
+            throw new IllegalArgumentException("보내는 사람에 허용되지 않는 줄바꿈 문자가 있습니다.");
+        }
+
+        StringBuilder message = new StringBuilder();
+
+        String header = buildHeader(from, request);
+        message.append(header);
+        String body = buildBody(readReceiptUrl, request);
+        message.append(body);
+
+        return Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(message.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String buildHeader(String from, GmailSendRequest request) {
+        StringBuilder message = new StringBuilder();
+
+        message.append("From: ").append(from).append("\r\n");
+        appendRecipients(message, "To", request.to());
+        appendRecipients(message, "Cc", request.cc());
+        appendRecipients(message, "Bcc", request.bcc());
+        message.append("Subject: ").append(encodedSubject(request.subject())).append("\r\n");
+        message.append("MIME-Version: 1.0\r\n");
+
+        return message.toString();
+    }
+
+    private void appendRecipients(StringBuilder message, String name, List<String> recipients) {
+        if (recipients == null || recipients.isEmpty()) {
+            return;
+        }
+        message.append(name).append(": ").append(String.join(", ", recipients)).append("\r\n");
+    }
+
+    private String buildBody(String readReceiptUrl, GmailSendRequest request) {
+        StringBuilder message = new StringBuilder();
+        boolean readReceiptEnabled = readReceiptUrl != null && !readReceiptUrl.isBlank();
+
+        if (readReceiptEnabled && !request.html()) {
+            appendReadReceiptMultipartBody(message, request.body(), readReceiptUrl);
+
+        } else if (request.html()) {
+            String body = request.body();
+            if (readReceiptEnabled) {
+                body = readReceiptRenderer.appendToHtml(body, readReceiptUrl);
+            }
+            message.append("Content-Type: ").append("text/html").append("; charset=UTF-8\r\n");
+            message.append("Content-Transfer-Encoding: base64\r\n\r\n");
+            message.append(encodeMimeBody(body));
+
+        } else {
+            message.append("Content-Type: ").append("text/plain").append("; charset=UTF-8\r\n");
+            message.append("Content-Transfer-Encoding: base64\r\n\r\n");
+            message.append(encodeMimeBody(request.body()));
+
+        }
+
+        return message.toString();
+    }
+
+    private void appendReadReceiptMultipartBody(
+            StringBuilder message,
+            String plainText,
+            String readReceiptUrl
+    ) {
+        String boundary = "----=_MomentBase_" + UUID.randomUUID();
+        message.append("Content-Type: multipart/alternative; boundary=\"")
+                .append(boundary)
+                .append("\"\r\n\r\n");
+
+        appendMimePart(message, boundary, "text/plain", plainText);
+        appendMimePart(
+                message,
+                boundary,
+                "text/html",
+                readReceiptRenderer.plainTextToHtml(plainText, readReceiptUrl)
+        );
+        message.append("--").append(boundary).append("--\r\n");
+    }
+
+    private void appendMimePart(
+            StringBuilder message,
+            String boundary,
+            String contentType,
+            String body
+    ) {
+        message.append("--").append(boundary).append("\r\n");
+        message.append("Content-Type: ").append(contentType).append("; charset=UTF-8\r\n");
+        message.append("Content-Transfer-Encoding: base64\r\n\r\n");
+        message.append(encodeMimeBody(body)).append("\r\n");
+    }
+
+    private String encodeMimeBody(String body) {
+        return Base64.getMimeEncoder(76, "\r\n".getBytes(StandardCharsets.US_ASCII))
+                .encodeToString(body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String encodedSubject(String subject) {
+        String encoded = Base64.getEncoder().encodeToString(subject.getBytes(StandardCharsets.UTF_8));
+        return "=?UTF-8?B?" + encoded + "?=";
+    }
+
+}
