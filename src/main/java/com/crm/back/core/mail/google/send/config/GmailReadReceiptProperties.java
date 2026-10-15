@@ -11,7 +11,7 @@ public class GmailReadReceiptProperties {
     private final String baseUrl;
 
     public GmailReadReceiptProperties(
-            @Value("${MAIL_PUBLIC_BASE_URL:http://localhost:8080}") String baseUrl
+            @Value("${MAIL_PUBLIC_BASE_URL:https://offshore-january-shannon-older.trycloudflare.com}") String baseUrl
     ) {
         this.baseUrl = stripTrailingSlash(baseUrl);
     }

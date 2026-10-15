@@ -9,6 +9,7 @@ Gmail OAuth는 프론트엔드가 Google 인증 화면을 열고, Google이 프�
    - `openid`
    - `https://www.googleapis.com/auth/userinfo.email`
    - `https://www.googleapis.com/auth/gmail.send`
+   - `https://www.googleapis.com/auth/gmail.readonly`
 3. Web application OAuth Client의 승인된 리디렉션 URI에 프론트 callback을 등록합니다.
    - 로컬 예시: `http://localhost:3000/oauth/gmail/callback`
    - 운영 예시: `https://app.example.com/oauth/gmail/callback`
@@ -29,7 +30,7 @@ GMAIL_TOKEN_ENCRYPTION_KEY=<32자 이상의 별도 랜덤 비밀키>
 선택 설정:
 
 ```dotenv
-GMAIL_OAUTH_SCOPES=openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/gmail.send
+GMAIL_OAUTH_SCOPES=openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/gmail.send,https://www.googleapis.com/auth/gmail.readonly
 GMAIL_OAUTH_STATE_TTL_SECONDS=600
 ```
 
@@ -79,6 +80,9 @@ await fetch(`${API_BASE_URL}/api/mail/google/oauth/connect`, {
 - `GET /api/mail/google/oauth/connection`: 연결 상태 조회
 - `DELETE /api/mail/google/oauth/connection`: Google token 폐기 및 연결 해제
 - `POST /api/mail/google/messages/send`: 연결된 Gmail로 메일 발송
+- `GET /api/mail/google/messages/{messageId}/replies`: 발송 메일에 도착한 답장 본문 조회
+
+`gmail.readonly` 권한을 추가하기 전에 연결했던 사용자는 Gmail 계정을 다시 연결해야 답장을 조회할 수 있습니다.
 
 발송 요청 예시:
 

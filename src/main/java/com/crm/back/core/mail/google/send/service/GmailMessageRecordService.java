@@ -7,9 +7,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.crm.back.config.exception.EntityNotFoundException;
+import com.crm.back.core.mail.google.send.dto.GmailMessageListResponse;
 import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
-import com.crm.back.core.mail.google.send.dto.GmailMessageReadStatusResponse;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
 
@@ -52,18 +51,11 @@ public class GmailMessageRecordService {
                 .ifPresent(message -> message.markOpened(LocalDateTime.now()));
     }
 
-    public GmailMessageReadStatusResponse getReadStatus(UUID messageId, UUID memberId) {
-        GmailMessage message = messageRepository.findByMessageIdAndMemberId(messageId, memberId)
-                .orElseThrow(() -> new EntityNotFoundException("Gmail 메시지를 찾을 수 없습니다."));
-        List<LocalDateTime> openedAt = List.copyOf(message.getOpenedAt());
-
-        return GmailMessageReadStatusResponse.builder()
-                .messageId(message.getMessageId())
-                .googleMessageId(message.getGoogleMessageId())
-                .opened(!openedAt.isEmpty())
-                .openedAt(openedAt)
-                .openCount(openedAt.size())
-                .build();
+    public List<GmailMessageListResponse> getSentMessages(UUID memberId) {
+        return messageRepository.findAllByMemberIdAndDeletedFalseOrderByCreatedAtDesc(memberId)
+                .stream()
+                .map(GmailMessageListResponse::from)
+                .toList();
     }
 
     private String serializeRecipients(List<String> recipients) {

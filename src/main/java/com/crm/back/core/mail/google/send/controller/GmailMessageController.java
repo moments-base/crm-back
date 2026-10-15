@@ -1,6 +1,7 @@
 package com.crm.back.core.mail.google.send.controller;
 
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
@@ -13,9 +14,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.crm.back.core.mail.google.send.dto.GmailMessageListResponse;
+import com.crm.back.core.mail.google.send.dto.GmailMessageReplyResponse;
 import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
 import com.crm.back.core.mail.google.send.dto.GmailSendResponse;
-import com.crm.back.core.mail.google.send.dto.GmailMessageReadStatusResponse;
+import com.crm.back.core.mail.google.send.service.GmailReplyService;
 import com.crm.back.core.mail.google.send.service.GmailMessageService;
 import com.crm.back.core.mail.google.send.service.GmailMessageRecordService;
 import com.crm.back.secret.annotation.AuthMember;
@@ -37,6 +40,7 @@ public class GmailMessageController {
 
     private final GmailMessageService gmailMessageService;
     private final GmailMessageRecordService gmailMessageRecordService;
+    private final GmailReplyService gmailReplyService;
 
     @Operation(summary = "Gmail 메일 발송")
     @PostMapping("/send")
@@ -47,9 +51,26 @@ public class GmailMessageController {
         return ResponseEntity.ok(gmailMessageService.send(member.id(), request));
     }
 
+    @Operation(summary = "보낸 Gmail 메일 목록 조회")
+    @GetMapping
+    public ResponseEntity<List<GmailMessageListResponse>> getSentMessages(
+            @AuthMember AuthMemberData member
+    ) {
+        return ResponseEntity.ok(gmailMessageRecordService.getSentMessages(member.id()));
+    }
+
+    @Operation(summary = "보낸 Gmail 메일의 답장 조회")
+    @GetMapping("/{messageId}/replies")
+    public ResponseEntity<GmailMessageReplyResponse> getReplies(
+            @AuthMember AuthMemberData member,
+            @PathVariable("messageId") UUID messageId
+    ) {
+        return ResponseEntity.ok(gmailReplyService.getReplies(member.id(), messageId));
+    }
+
     @Operation(hidden = true)
     @GetMapping("/read/{messageId}")
-    public ResponseEntity<byte[]> readMail(@PathVariable UUID messageId) {
+    public ResponseEntity<byte[]> readMail(@PathVariable("messageId") UUID messageId) {
         gmailMessageRecordService.markOpened(messageId);
 
         return ResponseEntity.ok()
@@ -60,12 +81,4 @@ public class GmailMessageController {
             .body(TRANSPARENT_GIF);
     }
 
-    @Operation(summary = "Gmail 메일 읽음 상태 조회")
-    @GetMapping("/{messageId}/read-status")
-    public ResponseEntity<GmailMessageReadStatusResponse> readStatus(
-            @AuthMember AuthMemberData member,
-            @PathVariable UUID messageId
-    ) {
-        return ResponseEntity.ok(gmailMessageRecordService.getReadStatus(messageId, member.id()));
-    }
 }

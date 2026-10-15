@@ -17,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.crm.back.core.mail.google.send.dto.GmailMessageListResponse;
 import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
@@ -91,5 +92,38 @@ class GmailMessageRecordServiceTest {
         assertEquals(2, message.getOpenedAt().size());
         assertNotNull(message.getOpenedAt().get(0));
         assertNotNull(message.getOpenedAt().get(1));
+    }
+
+    @Test
+    void returnsSentMessagesWithReadStatus() {
+        UUID memberId = UUID.randomUUID();
+        GmailMessage message = GmailMessage.builder()
+                .messageId(UUID.randomUUID())
+                .memberId(memberId)
+                .googleMessageId("google-message-id")
+                .threadId("thread-id")
+                .senderEmail("sender@gmail.com")
+                .toRecipients("first@example.com\nsecond@example.com")
+                .ccRecipients("")
+                .bccRecipients("bcc@example.com")
+                .subject("subject")
+                .body("body")
+                .html(false)
+                .build();
+        message.markOpened(java.time.LocalDateTime.now());
+        when(messageRepository.findAllByMemberIdAndDeletedFalseOrderByCreatedAtDesc(memberId))
+                .thenReturn(List.of(message));
+
+        List<GmailMessageListResponse> responses = service.getSentMessages(memberId);
+
+        assertEquals(1, responses.size());
+        GmailMessageListResponse response = responses.getFirst();
+        assertEquals(message.getMessageId(), response.messageId());
+        assertEquals(List.of("first@example.com", "second@example.com"), response.to());
+        assertTrue(response.cc().isEmpty());
+        assertEquals(List.of("bcc@example.com"), response.bcc());
+        assertTrue(response.opened());
+        assertEquals(1, response.openCount());
+        assertEquals(1, response.openedAt().size());
     }
 }
