@@ -19,6 +19,7 @@ import com.crm.back.core.mail.google.auth.client.GmailOAuthClient;
 import com.crm.back.core.mail.google.auth.config.GmailOAuthProperties;
 import com.crm.back.core.mail.google.auth.security.GmailTokenCipher;
 import com.crm.back.core.mail.google.auth.service.GmailOAuthStateService.ConsumedState;
+import com.crm.back.core.mail.google.push.service.GmailWatchService;
 import com.crm.back.data.repository.basic.MemberRepository;
 import com.crm.back.data.repository.mail.GmailOAuthConnectionRepository;
 import com.crm.back.data.repository.mail.GmailOAuthStateRepository;
@@ -40,6 +41,8 @@ class GmailOAuthServiceTest {
     private GmailOAuthStateRepository stateRepository;
     @Mock
     private GmailOAuthStateService stateService;
+    @Mock
+    private GmailWatchService gmailWatchService;
 
     @InjectMocks
     private GmailOAuthService gmailOAuthService;

@@ -2,6 +2,7 @@ package com.crm.back.core.mail.google.send.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -20,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.crm.back.core.mail.google.send.dto.GmailMessageListResponse;
 import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
 import com.crm.back.data.entity.mail.GmailMessage;
+import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -27,7 +29,6 @@ class GmailMessageRecordServiceTest {
 
     @Mock
     private GmailMessageRepository messageRepository;
-
     @InjectMocks
     private GmailMessageRecordService service;
 
@@ -67,6 +68,11 @@ class GmailMessageRecordServiceTest {
         assertEquals("메일 본문", saved.getBody());
         assertTrue(saved.isHtml());
         assertTrue(saved.getOpenedAt().isEmpty());
+
+        assertEquals(GmailMessageDirection.OUTGOING, saved.getDirection());
+        assertNull(saved.getThreadRoot());
+        assertNull(saved.getReplyOrder());
+        assertNotNull(saved.getSentAt());
     }
 
     @Test
@@ -111,8 +117,11 @@ class GmailMessageRecordServiceTest {
                 .html(false)
                 .build();
         message.markOpened(java.time.LocalDateTime.now());
-        when(messageRepository.findAllByMemberIdAndDeletedFalseOrderByCreatedAtDesc(memberId))
+        when(messageRepository
+                .findAllByMemberIdAndThreadRootIsNullAndDeletedFalseOrderByCreatedAtDesc(memberId))
                 .thenReturn(List.of(message));
+        when(messageRepository.findThreadRootIdsWithIncomingReply(memberId))
+                .thenReturn(List.of(message.getMessageId()));
 
         List<GmailMessageListResponse> responses = service.getSentMessages(memberId);
 
@@ -125,5 +134,6 @@ class GmailMessageRecordServiceTest {
         assertTrue(response.opened());
         assertEquals(1, response.openCount());
         assertEquals(1, response.openedAt().size());
+        assertTrue(response.hasReply());
     }
 }

@@ -37,6 +37,27 @@ class GmailMimeMessageFactoryTest {
     }
 
     @Test
+    void createsThreadedReplyHeaders() {
+        String raw = factory.createReply(
+                "sender@gmail.com",
+                List.of("customer@example.com"),
+                List.of("manager@example.com"),
+                "Re: Subject",
+                "Reply body",
+                false,
+                "<reply@example.com>",
+                "<original@example.com> <reply@example.com>"
+        );
+        String mime = new String(Base64.getUrlDecoder().decode(raw), StandardCharsets.UTF_8);
+
+        assertTrue(mime.contains("To: customer@example.com\r\n"));
+        assertTrue(mime.contains("Cc: manager@example.com\r\n"));
+        assertTrue(mime.contains("In-Reply-To: <reply@example.com>\r\n"));
+        assertTrue(mime.contains("References: <original@example.com> <reply@example.com>\r\n"));
+        assertTrue(mime.contains("Content-Type: text/plain; charset=UTF-8"));
+    }
+
+    @Test
     void addsReadReceiptPixelToHtmlMessage() {
         String readReceiptUrl = "https://api.momentbase.com/api/mail/google/messages/read/message-id";
         GmailSendRequest request = new GmailSendRequest(

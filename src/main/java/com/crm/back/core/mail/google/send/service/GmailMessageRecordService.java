@@ -2,6 +2,7 @@ package com.crm.back.core.mail.google.send.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.crm.back.core.mail.google.send.dto.GmailMessageListResponse;
 import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
 import com.crm.back.data.entity.mail.GmailMessage;
+import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -42,6 +44,8 @@ public class GmailMessageRecordService {
                 .subject(request.subject())
                 .body(request.body())
                 .html(request.html())
+                .direction(GmailMessageDirection.OUTGOING)
+                .sentAt(LocalDateTime.now())
                 .build());
     }
 
@@ -52,9 +56,18 @@ public class GmailMessageRecordService {
     }
 
     public List<GmailMessageListResponse> getSentMessages(UUID memberId) {
-        return messageRepository.findAllByMemberIdAndDeletedFalseOrderByCreatedAtDesc(memberId)
+        List<GmailMessage> messages = messageRepository
+                .findAllByMemberIdAndThreadRootIsNullAndDeletedFalseOrderByCreatedAtDesc(memberId);
+        Set<UUID> repliedMessageIds = Set.copyOf(
+                messageRepository.findThreadRootIdsWithIncomingReply(memberId)
+        );
+
+        return messages
                 .stream()
-                .map(GmailMessageListResponse::from)
+                .map(message -> GmailMessageListResponse.from(
+                        message,
+                        repliedMessageIds.contains(message.getMessageId())
+                ))
                 .toList();
     }
 

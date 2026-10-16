@@ -18,9 +18,7 @@ public class GmailMimeMessageFactory {
     private final GmailReadReceiptRenderer readReceiptRenderer;
 
     public String create(String from, GmailSendRequest request, String readReceiptUrl) {
-        if (from == null || from.indexOf('\r') >= 0 || from.indexOf('\n') >= 0) {
-            throw new IllegalArgumentException("보내는 사람에 허용되지 않는 줄바꿈 문자가 있습니다.");
-        }
+        validateHeaderValue(from, "From");
 
         StringBuilder message = new StringBuilder();
 
@@ -28,6 +26,32 @@ public class GmailMimeMessageFactory {
         message.append(header);
         String body = buildBody(readReceiptUrl, request);
         message.append(body);
+
+        return Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(message.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    public String createReply(
+            String from,
+            List<String> to,
+            List<String> cc,
+            String subject,
+            String body,
+            boolean html,
+            String inReplyTo,
+            String references
+    ) {
+        validateHeaderValue(from, "From");
+        validateHeaderValue(subject, "Subject");
+        validateOptionalHeaderValue(inReplyTo, "In-Reply-To");
+        validateOptionalHeaderValue(references, "References");
+
+        GmailSendRequest request = new GmailSendRequest(to, cc, List.of(), subject, body, html);
+        StringBuilder message = new StringBuilder();
+        message.append(buildHeader(from, request));
+        appendOptionalHeader(message, "In-Reply-To", inReplyTo);
+        appendOptionalHeader(message, "References", references);
+        message.append(buildBody(null, request));
 
         return Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(message.toString().getBytes(StandardCharsets.UTF_8));
@@ -51,6 +75,12 @@ public class GmailMimeMessageFactory {
             return;
         }
         message.append(name).append(": ").append(String.join(", ", recipients)).append("\r\n");
+    }
+
+    private void appendOptionalHeader(StringBuilder message, String name, String value) {
+        if (value != null && !value.isBlank()) {
+            message.append(name).append(": ").append(value).append("\r\n");
+        }
     }
 
     private String buildBody(String readReceiptUrl, GmailSendRequest request) {
@@ -119,6 +149,18 @@ public class GmailMimeMessageFactory {
     private String encodedSubject(String subject) {
         String encoded = Base64.getEncoder().encodeToString(subject.getBytes(StandardCharsets.UTF_8));
         return "=?UTF-8?B?" + encoded + "?=";
+    }
+
+    private void validateOptionalHeaderValue(String value, String name) {
+        if (value != null) {
+            validateHeaderValue(value, name);
+        }
+    }
+
+    private void validateHeaderValue(String value, String name) {
+        if (value == null || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
+            throw new IllegalArgumentException(name + " 헤더에 허용되지 않는 값이 있습니다.");
+        }
     }
 
 }

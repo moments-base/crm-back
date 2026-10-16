@@ -8,8 +8,10 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,14 +22,20 @@ import org.springframework.transaction.annotation.Transactional;
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
+import com.crm.back.core.mail.google.send.client.GmailSendClient;
+import com.crm.back.core.mail.google.send.client.GmailSendClient.SentMessage;
 import com.crm.back.core.mail.google.send.client.GmailThreadClient;
 import com.crm.back.core.mail.google.send.client.GmailThreadClient.Header;
 import com.crm.back.core.mail.google.send.client.GmailThreadClient.MessagePart;
 import com.crm.back.core.mail.google.send.client.GmailThreadClient.MessagePayload;
 import com.crm.back.core.mail.google.send.client.GmailThreadClient.ThreadPayload;
-import com.crm.back.core.mail.google.send.dto.GmailMessageReplyResponse;
-import com.crm.back.core.mail.google.send.dto.GmailMessageReplyResponse.Reply;
+import com.crm.back.core.mail.google.send.dto.GmailConversationResponse;
+import com.crm.back.core.mail.google.send.dto.GmailConversationResponse.Direction;
+import com.crm.back.core.mail.google.send.dto.GmailReplySendRequest;
+import com.crm.back.core.mail.google.send.dto.GmailReplySendResponse;
+import com.crm.back.core.mail.google.send.mime.GmailMimeMessageFactory;
 import com.crm.back.data.entity.mail.GmailMessage;
+import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -37,7 +45,11 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class GmailReplyService {
 
-    private static final Pattern EMAIL_IN_ANGLE_BRACKETS = Pattern.compile("<([^>]+)>");
+    private static final Pattern EMAIL_ADDRESS = Pattern.compile(
+            "[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?"
+                    + "(?:\\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+",
+            Pattern.CASE_INSENSITIVE
+    );
     private static final Pattern CHARSET = Pattern.compile(
             "charset\\s*=\\s*[\\\"']?([^;\\\"'\\s]+)",
             Pattern.CASE_INSENSITIVE
@@ -46,91 +58,429 @@ public class GmailReplyService {
     private final GmailMessageRepository messageRepository;
     private final GmailAccessTokenService accessTokenService;
     private final GmailThreadClient threadClient;
+    private final GmailSendClient sendClient;
+    private final GmailMimeMessageFactory mimeMessageFactory;
 
-    public GmailMessageReplyResponse getReplies(UUID memberId, UUID messageId) {
-        GmailMessage sentMessage = messageRepository
-                .findByMessageIdAndMemberIdAndDeletedFalse(messageId, memberId)
-                .orElseThrow(() -> new EntityNotFoundException("보낸 Gmail 메시지를 찾을 수 없습니다."));
-
-        if (sentMessage.getThreadId() == null || sentMessage.getThreadId().isBlank()) {
-            return response(sentMessage, List.of());
+    @Transactional
+    public GmailConversationResponse getConversation(UUID memberId, UUID messageId) {
+        GmailMessage sentMessage = findMessage(memberId, messageId);
+        if (!hasThread(sentMessage)) {
+            return storedConversation(sentMessage, storedMessages(sentMessage), List.of());
         }
 
         AccessCredential credential = accessTokenService.getValidCredential(memberId);
         ThreadPayload thread = threadClient.getThread(credential.accessToken(), sentMessage.getThreadId());
-        List<Reply> replies = extractReplies(thread, sentMessage, credential.email());
-        return response(sentMessage, replies);
+        synchronizeThread(thread, sentMessage, credential.email());
+        List<GmailMessage> storedMessages = storedMessages(sentMessage);
+        List<GmailConversationResponse.Message> liveMessages = thread.messages() == null
+                ? List.of()
+                : thread.messages().stream()
+                        .map(message -> conversationMessage(message, sentMessage, credential.email()))
+                        .sorted(Comparator.comparing(
+                                GmailConversationResponse.Message::sentAt,
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        ))
+                        .toList();
+        return storedConversation(sentMessage, storedMessages, liveMessages);
     }
 
-    private GmailMessageReplyResponse response(GmailMessage sentMessage, List<Reply> replies) {
-        return GmailMessageReplyResponse.builder()
-                .messageId(sentMessage.getMessageId())
-                .threadId(sentMessage.getThreadId())
-                .replied(!replies.isEmpty())
-                .replyCount(replies.size())
-                .replies(List.copyOf(replies))
+    @Transactional
+    public GmailReplySendResponse sendReply(
+            UUID memberId,
+            UUID messageId,
+            GmailReplySendRequest request
+    ) {
+        GmailMessage sentMessage = findMessage(memberId, messageId);
+        if (!hasThread(sentMessage)) {
+            throw new IllegalArgumentException("Gmail 스레드 ID가 없어 답장을 보낼 수 없습니다.");
+        }
+
+        AccessCredential credential = accessTokenService.getValidCredential(memberId);
+        ThreadPayload thread = threadClient.getThread(credential.accessToken(), sentMessage.getThreadId());
+        synchronizeThread(thread, sentMessage, credential.email());
+        MessagePayload target = replyTarget(thread, sentMessage, credential.email());
+        ReplyRecipients recipients = replyRecipients(target, sentMessage, credential.email(), request.replyAll());
+        if (recipients.to().isEmpty()) {
+            throw new IllegalArgumentException("답장을 받을 이메일 주소를 찾을 수 없습니다.");
+        }
+
+        String targetMessageId = target == null ? "" : header(target.payload(), "Message-ID");
+        String references = target == null ? "" : header(target.payload(), "References");
+        String subject = replySubject(target == null
+                ? sentMessage.getSubject()
+                : header(target.payload(), "Subject"));
+        String rawMessage = mimeMessageFactory.createReply(
+                credential.email(),
+                recipients.to(),
+                recipients.cc(),
+                subject,
+                request.body(),
+                request.html(),
+                targetMessageId,
+                appendReference(references, targetMessageId)
+        );
+        SentMessage sent = sendClient.sendMessage(
+                credential.accessToken(),
+                rawMessage,
+                sentMessage.getThreadId()
+        );
+        recordOutgoingReply(
+                sentMessage,
+                credential.email(),
+                sent,
+                recipients,
+                subject,
+                request,
+                targetMessageId
+        );
+
+        return GmailReplySendResponse.builder()
+                .messageId(messageId)
+                .googleMessageId(sent.id())
+                .threadId(sent.threadId() == null ? sentMessage.getThreadId() : sent.threadId())
+                .labelIds(sent.labelIds())
                 .build();
     }
 
-    private List<Reply> extractReplies(
+    private void synchronizeThread(
+            ThreadPayload thread,
+            GmailMessage rootMessage,
+            String connectedEmail
+    ) {
+        if (thread.messages() == null) {
+            return;
+        }
+        int replyOrder = 0;
+        for (MessagePayload message : thread.messages()) {
+            if (message.id() == null || message.id().isBlank()) {
+                continue;
+            }
+            Integer currentOrder = rootMessage.getGoogleMessageId().equals(message.id())
+                    ? null
+                    : ++replyOrder;
+            synchronizeMessage(rootMessage, connectedEmail, message, currentOrder);
+        }
+    }
+
+    private void synchronizeMessage(
+            GmailMessage rootMessage,
+            String connectedEmail,
+            MessagePayload message,
+            Integer replyOrder
+    ) {
+        String from = header(message.payload(), "From");
+        GmailMessageDirection direction = isOutgoing(
+                message,
+                from,
+                connectedEmail,
+                rootMessage.getSenderEmail()
+        ) ? GmailMessageDirection.OUTGOING : GmailMessageDirection.INCOMING;
+        DecodedBody decodedBody = decodeBody(message.payload());
+        String messageIdHeader = header(message.payload(), "Message-ID");
+        String inReplyToHeader = header(message.payload(), "In-Reply-To");
+        LocalDateTime sentAt = receivedAt(message.internalDate());
+        if (replyOrder == null) {
+            rootMessage.synchronizeRemoteMetadata(
+                    null,
+                    null,
+                    messageIdHeader,
+                    inReplyToHeader,
+                    sentAt
+            );
+            return;
+        }
+
+        GmailMessage threadRoot = rootMessage;
+        messageRepository.findByMemberIdAndGoogleMessageIdAndDeletedFalse(
+                        rootMessage.getMemberId(),
+                        message.id()
+                )
+                .map(existing -> {
+                    if (existing.getDirection() == GmailMessageDirection.OUTGOING) {
+                        existing.synchronizeRemoteMetadata(
+                                threadRoot,
+                                replyOrder,
+                                messageIdHeader,
+                                inReplyToHeader,
+                                sentAt
+                        );
+                        return existing;
+                    }
+                    existing.synchronize(
+                            threadRoot,
+                            replyOrder,
+                            direction,
+                            message.threadId(),
+                            senderEmail(from),
+                            serializeRecipients(emailAddresses(header(message.payload(), "To"))),
+                            serializeRecipients(emailAddresses(header(message.payload(), "Cc"))),
+                            header(message.payload(), "Subject"),
+                            decodedBody.value(),
+                            decodedBody.html(),
+                            messageIdHeader,
+                            inReplyToHeader,
+                            sentAt
+                    );
+                    return existing;
+                })
+                .orElseGet(() -> {
+                    GmailMessage synchronizedMessage = GmailMessage.builder()
+                            .messageId(UUID.randomUUID())
+                            .memberId(rootMessage.getMemberId())
+                            .googleMessageId(message.id())
+                            .threadId(message.threadId() == null
+                                    ? rootMessage.getThreadId()
+                                    : message.threadId())
+                            .threadRoot(threadRoot)
+                            .replyOrder(replyOrder)
+                            .direction(direction)
+                            .senderEmail(senderEmail(from))
+                            .toRecipients(serializeRecipients(emailAddresses(header(message.payload(), "To"))))
+                            .ccRecipients(serializeRecipients(emailAddresses(header(message.payload(), "Cc"))))
+                            .bccRecipients("")
+                            .subject(header(message.payload(), "Subject"))
+                            .body(decodedBody.value())
+                            .html(decodedBody.html())
+                            .messageIdHeader(messageIdHeader)
+                            .inReplyToHeader(inReplyToHeader)
+                            .sentAt(sentAt)
+                            .build();
+                    messageRepository.save(synchronizedMessage);
+                    return synchronizedMessage;
+                });
+    }
+
+    private void recordOutgoingReply(
+            GmailMessage rootMessage,
+            String senderEmail,
+            SentMessage sent,
+            ReplyRecipients recipients,
+            String subject,
+            GmailReplySendRequest request,
+            String inReplyToHeader
+    ) {
+        GmailMessage outgoing = GmailMessage.builder()
+                .messageId(UUID.randomUUID())
+                .memberId(rootMessage.getMemberId())
+                .googleMessageId(sent.id())
+                .threadId(sent.threadId() == null ? rootMessage.getThreadId() : sent.threadId())
+                .threadRoot(rootMessage)
+                .replyOrder(nextReplyOrder(rootMessage))
+                .direction(GmailMessageDirection.OUTGOING)
+                .senderEmail(senderEmail)
+                .toRecipients(serializeRecipients(recipients.to()))
+                .ccRecipients(serializeRecipients(recipients.cc()))
+                .bccRecipients("")
+                .subject(subject)
+                .body(request.body())
+                .html(request.html())
+                .inReplyToHeader(inReplyToHeader)
+                .sentAt(LocalDateTime.now())
+                .build();
+        messageRepository.save(outgoing);
+    }
+
+    private GmailMessage findMessage(UUID memberId, UUID messageId) {
+        return messageRepository.findByMessageIdAndMemberIdAndDeletedFalse(messageId, memberId)
+                .orElseThrow(() -> new EntityNotFoundException("보낸 Gmail 메시지를 찾을 수 없습니다."));
+    }
+
+    private boolean hasThread(GmailMessage message) {
+        return message.getThreadId() != null && !message.getThreadId().isBlank();
+    }
+
+    private List<GmailMessage> storedMessages(GmailMessage rootMessage) {
+        if (!hasThread(rootMessage)) {
+            return List.of(rootMessage);
+        }
+        return messageRepository
+                .findAllByMemberIdAndThreadIdAndDeletedFalse(
+                        rootMessage.getMemberId(),
+                        rootMessage.getThreadId()
+                )
+                .stream()
+                .sorted(Comparator.comparingInt(message -> message.getReplyOrder() == null
+                        ? 0
+                        : message.getReplyOrder()))
+                .toList();
+    }
+
+    private int nextReplyOrder(GmailMessage rootMessage) {
+        return storedMessages(rootMessage).stream()
+                .map(GmailMessage::getReplyOrder)
+                .filter(java.util.Objects::nonNull)
+                .max(Integer::compareTo)
+                .orElse(0) + 1;
+    }
+
+    private GmailConversationResponse storedConversation(
+            GmailMessage rootMessage,
+            List<GmailMessage> storedMessages,
+            List<GmailConversationResponse.Message> liveFallback
+    ) {
+        List<GmailConversationResponse.Message> messages = storedMessages.isEmpty()
+                ? liveFallback
+                : storedMessages.stream().map(this::storedConversationMessage).toList();
+        if (messages.isEmpty()) {
+            messages = List.of(localOriginal(rootMessage));
+        }
+        return GmailConversationResponse.builder()
+                .messageId(rootMessage.getMessageId())
+                .threadId(rootMessage.getThreadId())
+                .messages(messages)
+                .build();
+    }
+
+    private GmailConversationResponse.Message storedConversationMessage(
+            GmailMessage message
+    ) {
+        Direction direction = message.getDirection() == GmailMessageDirection.OUTGOING
+                ? Direction.OUTGOING
+                : Direction.INCOMING;
+        return GmailConversationResponse.Message.builder()
+                .id(message.getMessageId())
+                .threadRootMessageId(message.getThreadRoot() == null
+                        ? null
+                        : message.getThreadRoot().getMessageId())
+                .replyOrder(message.getReplyOrder())
+                .googleMessageId(message.getGoogleMessageId())
+                .direction(direction)
+                .from(message.getSenderEmail())
+                .to(storedRecipients(message.getToRecipients()))
+                .cc(storedRecipients(message.getCcRecipients()))
+                .subject(message.getSubject())
+                .sentAt(message.getSentAt())
+                .body(message.getBody())
+                .html(message.isHtml())
+                .build();
+    }
+
+    private GmailConversationResponse.Message conversationMessage(
+            MessagePayload message,
+            GmailMessage sentMessage,
+            String connectedEmail
+    ) {
+        String from = header(message.payload(), "From");
+        DecodedBody decodedBody = decodeBody(message.payload());
+        Direction direction = isOutgoing(message, from, connectedEmail, sentMessage.getSenderEmail())
+                ? Direction.OUTGOING
+                : Direction.INCOMING;
+        return GmailConversationResponse.Message.builder()
+                .googleMessageId(message.id())
+                .direction(direction)
+                .from(from)
+                .to(emailAddresses(header(message.payload(), "To")))
+                .cc(emailAddresses(header(message.payload(), "Cc")))
+                .subject(header(message.payload(), "Subject"))
+                .sentAt(receivedAt(message.internalDate()))
+                .body(decodedBody.value())
+                .html(decodedBody.html())
+                .build();
+    }
+
+    private GmailConversationResponse.Message localOriginal(GmailMessage message) {
+        return GmailConversationResponse.Message.builder()
+                .id(message.getMessageId())
+                .googleMessageId(message.getGoogleMessageId())
+                .direction(Direction.OUTGOING)
+                .from(message.getSenderEmail())
+                .to(storedRecipients(message.getToRecipients()))
+                .cc(storedRecipients(message.getCcRecipients()))
+                .subject(message.getSubject())
+                .sentAt(message.getCreatedAt())
+                .body(message.getBody())
+                .html(message.isHtml())
+                .build();
+    }
+
+    private MessagePayload replyTarget(
             ThreadPayload thread,
             GmailMessage sentMessage,
             String connectedEmail
     ) {
         List<MessagePayload> messages = thread.messages() == null ? List.of() : thread.messages();
-        int originalIndex = originalMessageIndex(messages, sentMessage.getGoogleMessageId());
-        List<Reply> replies = new ArrayList<>();
-
-        for (int index = 0; index < messages.size(); index++) {
+        for (int index = messages.size() - 1; index >= 0; index--) {
             MessagePayload message = messages.get(index);
-            if (!isAfterOriginal(message, index, originalIndex, sentMessage.getCreatedAt())) {
-                continue;
-            }
-
             String from = header(message.payload(), "From");
-            if (isOutgoing(message, from, connectedEmail, sentMessage.getSenderEmail())) {
-                continue;
+            if (!isOutgoing(message, from, connectedEmail, sentMessage.getSenderEmail())) {
+                return message;
             }
+        }
+        return messages.stream()
+                .filter(message -> sentMessage.getGoogleMessageId().equals(message.id()))
+                .findFirst()
+                .orElse(null);
+    }
 
-            DecodedBody decodedBody = decodeBody(message.payload());
-            replies.add(Reply.builder()
-                    .googleMessageId(message.id())
-                    .from(from)
-                    .subject(header(message.payload(), "Subject"))
-                    .receivedAt(receivedAt(message.internalDate()))
-                    .body(decodedBody.value())
-                    .html(decodedBody.html())
-                    .build());
+    private ReplyRecipients replyRecipients(
+            MessagePayload target,
+            GmailMessage sentMessage,
+            String connectedEmail,
+            boolean replyAll
+    ) {
+        if (target == null || isOutgoing(
+                target,
+                header(target.payload(), "From"),
+                connectedEmail,
+                sentMessage.getSenderEmail()
+        )) {
+            return new ReplyRecipients(
+                    storedRecipients(sentMessage.getToRecipients()),
+                    replyAll ? storedRecipients(sentMessage.getCcRecipients()) : List.of()
+            );
         }
 
-        return replies.stream()
-                .sorted(Comparator.comparing(
-                        Reply::receivedAt,
-                        Comparator.nullsLast(Comparator.naturalOrder())
-                ))
+        List<String> primary = emailAddresses(firstNonBlank(
+                header(target.payload(), "Reply-To"),
+                header(target.payload(), "From")
+        ));
+        Set<String> to = new LinkedHashSet<>(withoutSelf(primary, connectedEmail));
+        Set<String> cc = new LinkedHashSet<>();
+        if (replyAll) {
+            emailAddresses(header(target.payload(), "To")).stream()
+                    .filter(address -> !sameEmail(address, connectedEmail))
+                    .forEach(to::add);
+            emailAddresses(header(target.payload(), "Cc")).stream()
+                    .filter(address -> !sameEmail(address, connectedEmail))
+                    .filter(address -> !containsEmail(to, address))
+                    .forEach(cc::add);
+        }
+        return new ReplyRecipients(List.copyOf(to), List.copyOf(cc));
+    }
+
+    private List<String> withoutSelf(List<String> addresses, String connectedEmail) {
+        return addresses.stream()
+                .filter(address -> !sameEmail(address, connectedEmail))
                 .toList();
     }
 
-    private int originalMessageIndex(List<MessagePayload> messages, String googleMessageId) {
-        for (int index = 0; index < messages.size(); index++) {
-            if (googleMessageId.equals(messages.get(index).id())) {
-                return index;
-            }
-        }
-        return -1;
+    private boolean containsEmail(Set<String> addresses, String expected) {
+        return addresses.stream().anyMatch(address -> sameEmail(address, expected));
     }
 
-    private boolean isAfterOriginal(
-            MessagePayload message,
-            int index,
-            int originalIndex,
-            LocalDateTime sentAt
-    ) {
-        if (originalIndex >= 0) {
-            return index > originalIndex;
+    private boolean sameEmail(String first, String second) {
+        return normalizeEmail(first).equals(normalizeEmail(second));
+    }
+
+    private String firstNonBlank(String first, String second) {
+        return first == null || first.isBlank() ? second : first;
+    }
+
+    private String replySubject(String subject) {
+        String value = subject == null ? "" : subject.trim();
+        if (value.regionMatches(true, 0, "Re:", 0, 3)) {
+            return value;
         }
-        LocalDateTime receivedAt = receivedAt(message.internalDate());
-        return sentAt == null || receivedAt == null || receivedAt.isAfter(sentAt);
+        return "Re: " + value;
+    }
+
+    private String appendReference(String references, String messageId) {
+        String current = references == null ? "" : references.trim();
+        String id = messageId == null ? "" : messageId.trim();
+        if (id.isBlank() || current.contains(id)) {
+            return current;
+        }
+        return current.isBlank() ? id : current + " " + id;
     }
 
     private boolean isOutgoing(
@@ -148,12 +498,39 @@ public class GmailReplyService {
     }
 
     private String normalizeEmail(String value) {
-        if (value == null) {
+        List<String> addresses = emailAddresses(value);
+        return (addresses.isEmpty() ? "" : addresses.getFirst()).toLowerCase(Locale.ROOT);
+    }
+
+    private String senderEmail(String fromHeader) {
+        List<String> addresses = emailAddresses(fromHeader);
+        return addresses.isEmpty() ? fromHeader : addresses.getFirst();
+    }
+
+    private List<String> emailAddresses(String value) {
+        if (value == null || value.isBlank()) {
+            return List.of();
+        }
+        List<String> addresses = new ArrayList<>();
+        Matcher matcher = EMAIL_ADDRESS.matcher(value);
+        while (matcher.find()) {
+            addresses.add(matcher.group());
+        }
+        return List.copyOf(addresses);
+    }
+
+    private List<String> storedRecipients(String recipients) {
+        if (recipients == null || recipients.isBlank()) {
+            return List.of();
+        }
+        return recipients.lines().filter(value -> !value.isBlank()).toList();
+    }
+
+    private String serializeRecipients(List<String> recipients) {
+        if (recipients == null || recipients.isEmpty()) {
             return "";
         }
-        Matcher matcher = EMAIL_IN_ANGLE_BRACKETS.matcher(value);
-        String email = matcher.find() ? matcher.group(1) : value;
-        return email.trim().toLowerCase(Locale.ROOT);
+        return String.join("\n", recipients);
     }
 
     private String header(MessagePart payload, String name) {
@@ -161,7 +538,7 @@ public class GmailReplyService {
             return "";
         }
         return payload.headers().stream()
-                .filter(header -> name.equalsIgnoreCase(header.name()))
+                .filter(value -> name.equalsIgnoreCase(value.name()))
                 .map(Header::value)
                 .findFirst()
                 .orElse("");
@@ -235,5 +612,8 @@ public class GmailReplyService {
     }
 
     private record DecodedBody(String value, boolean html) {
+    }
+
+    private record ReplyRecipients(List<String> to, List<String> cc) {
     }
 }

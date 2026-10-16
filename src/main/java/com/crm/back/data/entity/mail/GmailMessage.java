@@ -11,8 +11,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -42,6 +46,18 @@ public class GmailMessage extends BaseEntity {
     @Column(name = "thread_id", length = 255)
     private String threadId;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "thread_root_id")
+    private GmailMessage threadRoot;
+
+    @Column(name = "reply_order")
+    private Integer replyOrder;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "direction", nullable = false, length = 20)
+    @Builder.Default
+    private GmailMessageDirection direction = GmailMessageDirection.OUTGOING;
+
     @Column(name = "sender_email", nullable = false, length = 320)
     private String senderEmail;
 
@@ -63,6 +79,15 @@ public class GmailMessage extends BaseEntity {
     @Column(nullable = false)
     private boolean html;
 
+    @Column(name = "message_id_header", columnDefinition = "TEXT")
+    private String messageIdHeader;
+
+    @Column(name = "in_reply_to_header", columnDefinition = "TEXT")
+    private String inReplyToHeader;
+
+    @Column(name = "sent_at")
+    private LocalDateTime sentAt;
+
     @ElementCollection
     @CollectionTable(
             name = "gmail_message_open_events",
@@ -75,5 +100,57 @@ public class GmailMessage extends BaseEntity {
 
     public void markOpened(LocalDateTime openedAt) {
         this.openedAt.add(openedAt);
+    }
+
+    public void synchronize(
+            GmailMessage threadRoot,
+            Integer replyOrder,
+            GmailMessageDirection direction,
+            String threadId,
+            String senderEmail,
+            String toRecipients,
+            String ccRecipients,
+            String subject,
+            String body,
+            boolean html,
+            String messageIdHeader,
+            String inReplyToHeader,
+            LocalDateTime sentAt
+    ) {
+        this.threadRoot = threadRoot;
+        this.replyOrder = replyOrder;
+        this.direction = direction;
+        this.threadId = threadId;
+        this.senderEmail = senderEmail;
+        this.toRecipients = toRecipients;
+        this.ccRecipients = ccRecipients;
+        this.subject = subject;
+        this.body = body;
+        this.html = html;
+        this.messageIdHeader = messageIdHeader;
+        this.inReplyToHeader = inReplyToHeader;
+        this.sentAt = sentAt;
+    }
+
+    public void synchronizeRemoteMetadata(
+            GmailMessage threadRoot,
+            Integer replyOrder,
+            String messageIdHeader,
+            String inReplyToHeader,
+            LocalDateTime sentAt
+    ) {
+        if (threadRoot != this) {
+            this.threadRoot = threadRoot;
+            this.replyOrder = replyOrder;
+        }
+        if (messageIdHeader != null && !messageIdHeader.isBlank()) {
+            this.messageIdHeader = messageIdHeader;
+        }
+        if (inReplyToHeader != null && !inReplyToHeader.isBlank()) {
+            this.inReplyToHeader = inReplyToHeader;
+        }
+        if (sentAt != null) {
+            this.sentAt = sentAt;
+        }
     }
 }

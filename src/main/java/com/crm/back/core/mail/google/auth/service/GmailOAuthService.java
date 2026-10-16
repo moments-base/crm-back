@@ -24,6 +24,7 @@ import com.crm.back.core.mail.google.auth.config.GmailOAuthProperties;
 import com.crm.back.core.mail.google.auth.dto.GmailOAuthResponse;
 import com.crm.back.core.mail.google.auth.security.GmailTokenCipher;
 import com.crm.back.core.mail.google.auth.service.GmailOAuthStateService.ConsumedState;
+import com.crm.back.core.mail.google.push.service.GmailWatchService;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.mail.GmailOAuthConnection;
 import com.crm.back.data.entity.mail.GmailOAuthState;
@@ -34,6 +35,7 @@ import com.crm.back.data.repository.mail.GmailOAuthStateRepository;
 @Slf4j
 @Service
 @RequiredArgsConstructor 
+
 public class GmailOAuthService {
 
     private static final String AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -45,6 +47,7 @@ public class GmailOAuthService {
     private final GmailOAuthConnectionRepository connectionRepository;
     private final GmailOAuthStateRepository stateRepository;
     private final GmailOAuthStateService oauthStateService;
+    private final GmailWatchService gmailWatchService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
@@ -105,6 +108,7 @@ public class GmailOAuthService {
                 .map(existing -> reconnect(existing, profile, tokens, expiresAt))
                 .orElseGet(() -> createConnection(member, profile, tokens, expiresAt));
         GmailOAuthConnection saved = connectionRepository.save(connection);
+        gmailWatchService.register(saved, tokens.accessToken());
         return toResponse(saved);
     }
 
@@ -119,6 +123,11 @@ public class GmailOAuthService {
     @Transactional
     public void disconnect(UUID memberId) {
         connectionRepository.findByMemberId(memberId).ifPresent(connection -> {
+            try {
+                gmailWatchService.stop(memberId);
+            } catch (RuntimeException e) {
+                log.warn("Gmail watch stop failed during disconnect: {}", e.getMessage());
+            }
             try {
                 googleClient.revokeToken(tokenCipher.decrypt(connection.getRefreshTokenEncrypted()));
             } catch (OAuthException e) {

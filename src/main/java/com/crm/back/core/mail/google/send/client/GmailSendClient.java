@@ -23,12 +23,19 @@ public class GmailSendClient {
     private final RestClient restClient;
 
     public SentMessage sendMessage(String accessToken, String rawMessage) {
+        return sendMessage(accessToken, rawMessage, null);
+    }
+
+    public SentMessage sendMessage(String accessToken, String rawMessage, String threadId) {
         try {
+            Map<String, String> request = threadId == null || threadId.isBlank()
+                    ? Map.of("raw", rawMessage)
+                    : Map.of("raw", rawMessage, "threadId", threadId);
             SentMessage response = restClient.post()
                     .uri(GMAIL_API + "/messages/send")
                     .headers(headers -> headers.setBearerAuth(accessToken))
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("raw", rawMessage))
+                    .body(request)
                     .retrieve()
                     .body(SentMessage.class);
             if (response == null || response.id() == null) {
