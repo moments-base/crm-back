@@ -1,23 +1,24 @@
-package com.crm.back.core.mail.google.push.client;
+package com.crm.back.core.mail.google.push.service;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.crm.back.config.exception.OAuthException;
+import com.crm.back.core.mail.google.push.client.GmailHistoryExpiredException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-@Component
+@Service
 @RequiredArgsConstructor
-public class GmailHistoryClient {
+public class GmailHistoryService {
 
     private static final String HISTORY_URL = "https://gmail.googleapis.com/gmail/v1/users/me/history";
 
@@ -55,13 +56,14 @@ public class GmailHistoryClient {
             if (pageToken != null && !pageToken.isBlank()) {
                 uriBuilder.queryParam("pageToken", pageToken);
             }
+
             HistoryResponse response = restClient.get()
                     .uri(uriBuilder.build().encode().toUri())
                     .headers(headers -> headers.setBearerAuth(accessToken))
                     .retrieve()
                     .body(HistoryResponse.class);
             if (response == null) {
-                throw new IllegalStateException("Gmail history 응답이 비어 있습니다.");
+                throw new IllegalStateException("Gmail History API 응답이 비어 있습니다.");
             }
             return response;
         } catch (RestClientResponseException e) {
@@ -69,12 +71,12 @@ public class GmailHistoryClient {
                 throw new GmailHistoryExpiredException("Gmail historyId가 만료되었습니다.");
             }
             log.warn(
-                    "Gmail history lookup failed: HTTP {}, body={}",
+                    "Gmail History API request failed: HTTP {}, body={}",
                     e.getStatusCode().value(),
                     e.getResponseBodyAsString()
             );
             throw new OAuthException(
-                    "Gmail 변경 내역 조회에 실패했습니다. (HTTP " + e.getStatusCode().value() + ")"
+                    "Gmail 변경 이력 조회에 실패했습니다. (HTTP " + e.getStatusCode().value() + ")"
             );
         }
     }
@@ -82,19 +84,19 @@ public class GmailHistoryClient {
     public record HistoryChanges(List<MessageReference> messages, String historyId) {
     }
 
-    public record HistoryResponse(
+    public record MessageReference(String id, String threadId) {
+    }
+
+    private record HistoryResponse(
             List<History> history,
             String nextPageToken,
             String historyId
     ) {
     }
 
-    public record History(String id, List<MessageAdded> messagesAdded) {
+    private record History(String id, List<MessageAdded> messagesAdded) {
     }
 
-    public record MessageAdded(MessageReference message) {
-    }
-
-    public record MessageReference(String id, String threadId) {
+    private record MessageAdded(MessageReference message) {
     }
 }

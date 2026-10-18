@@ -58,7 +58,7 @@ public class GmailWatchService {
         watchClient.stop(credential.accessToken());
     }
 
-    @Scheduled(cron = "${GMAIL_PUSH_RENEW_CRON:0 0 3 * * *}")
+    @Scheduled(cron = "${gmail.push.renew-cron:0 0 3 * * *}")
     public void renewExpiringWatches() {
         if (!properties.enabled()) {
             return;

@@ -35,10 +35,10 @@ import com.crm.back.data.repository.mail.GmailOAuthStateRepository;
 @Slf4j
 @Service
 @RequiredArgsConstructor 
-
 public class GmailOAuthService {
 
     private static final String AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final GmailOAuthProperties properties;
     private final GmailOAuthClient googleClient;
@@ -48,7 +48,6 @@ public class GmailOAuthService {
     private final GmailOAuthStateRepository stateRepository;
     private final GmailOAuthStateService oauthStateService;
     private final GmailWatchService gmailWatchService;
-    private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
     public GmailOAuthResponse.AuthorizationUrl createAuthorizationUrl(UUID memberId) {
@@ -190,7 +189,7 @@ public class GmailOAuthService {
 
     private String randomState() {
         byte[] bytes = new byte[32];
-        secureRandom.nextBytes(bytes);
+        SECURE_RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 

@@ -14,9 +14,9 @@ public class GmailPushProperties {
     private final String serviceAccountEmail;
 
     public GmailPushProperties(
-            @Value("${GMAIL_PUSH_TOPIC_NAME:}") String topicName,
-            @Value("${GMAIL_PUSH_AUDIENCE:}") String audience,
-            @Value("${GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL:}") String serviceAccountEmail
+            @Value("${gmail.push.topic-name:}") String topicName,
+            @Value("${gmail.push.audience:}") String audience,
+            @Value("${gmail.push.service-account-email:}") String serviceAccountEmail
     ) {
         this.topicName = topicName == null ? "" : topicName.trim();
         this.audience = audience == null ? "" : audience.trim();

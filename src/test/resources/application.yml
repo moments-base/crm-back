@@ -16,3 +16,10 @@ openai:
   api-key: test-openai-api-key
   model: gpt-4o-mini
 
+gmail:
+  push:
+    topic-name: ${GMAIL_PUSH_TOPIC_NAME:}
+    audience: ${GMAIL_PUSH_AUDIENCE:}
+    service-account-email: ${GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL:}
+    renew-cron: ${GMAIL_PUSH_RENEW_CRON:0 0 3 * * *}
+

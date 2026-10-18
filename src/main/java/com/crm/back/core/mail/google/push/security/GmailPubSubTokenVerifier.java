@@ -48,13 +48,24 @@ public class GmailPubSubTokenVerifier {
             throw new ForbiddenException("유효하지 않은 Pub/Sub 인증 토큰입니다.", e);
         }
 
-        if (tokenInfo == null
-                || !properties.getAudience().equals(tokenInfo.audience())
-                || !properties.getServiceAccountEmail().equalsIgnoreCase(tokenInfo.email())
-                || !"true".equalsIgnoreCase(tokenInfo.emailVerified())
-                || tokenInfo.expiration() == null
-                || tokenInfo.expiration() <= Instant.now().getEpochSecond()) {
-            throw new ForbiddenException("Pub/Sub 인증 토큰 정보가 일치하지 않습니다.");
+        if(tokenInfo == null) {
+            throw new ForbiddenException("Pub/Sub 인증 토큰 정보가 없습니다.");
+        }
+
+        if(!properties.getAudience().equals(tokenInfo.audience())) {
+            throw new ForbiddenException("Pub/Sub 인증 토큰의 audience가 일치하지 않습니다.");
+        }
+
+        if(!properties.getServiceAccountEmail().equalsIgnoreCase(tokenInfo.email())) {
+            throw new ForbiddenException("Pub/Sub 인증 토큰의 email이 일치하지 않습니다.");
+        }
+
+        if(!"true".equalsIgnoreCase(tokenInfo.emailVerified())) {
+            throw new ForbiddenException("Pub/Sub 인증 토큰의 email_verified가 true가 아닙니다.");
+        }
+
+        if(tokenInfo.expiration() == null || tokenInfo.expiration() <= Instant.now().getEpochSecond()) {
+            throw new ForbiddenException("Pub/Sub 인증 토큰이 만료되었습니다.");
         }
     }
 
