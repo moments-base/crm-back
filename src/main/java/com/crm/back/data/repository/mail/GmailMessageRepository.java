@@ -17,35 +17,37 @@ import com.crm.back.data.entity.mail.GmailMessage;
 public interface GmailMessageRepository extends JpaRepository<GmailMessage, UUID> {
 
     @EntityGraph(attributePaths = "openedAt")
-    List<GmailMessage> findAllByMemberIdAndThreadRootIsNullAndDeletedFalseOrderByCreatedAtDesc(
-            UUID memberId
+    List<GmailMessage> findAllByTeamMemberIdAndThreadRootIsNullAndDeletedFalseOrderByCreatedAtDesc(
+            UUID teamMemberId
     );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<GmailMessage> findByMessageIdAndMemberIdAndDeletedFalse(UUID messageId, UUID memberId);
+    Optional<GmailMessage> findByIdAndTeamMemberIdAndDeletedFalse(UUID id, UUID teamMemberId);
 
-    Optional<GmailMessage> findByMemberIdAndGoogleMessageIdAndDeletedFalse(
-            UUID memberId,
-            String googleMessageId
+    Optional<GmailMessage> findByTeamMemberIdAndGmailMessageIdAndDeletedFalse(
+            UUID teamMemberId,
+            String gmailMessageId
     );
 
-    List<GmailMessage> findAllByMemberIdAndThreadIdAndDeletedFalse(
-            UUID memberId,
+    List<GmailMessage> findAllByTeamMemberIdAndThreadIdAndDeletedFalse(
+            UUID teamMemberId,
             String threadId
     );
 
-    Optional<GmailMessage> findByMemberIdAndThreadIdAndThreadRootIsNullAndDeletedFalse(
-            UUID memberId,
+    Optional<GmailMessage> findByTeamMemberIdAndThreadIdAndThreadRootIsNullAndDeletedFalse(
+            UUID teamMemberId,
             String threadId
     );
 
     @Query("""
-            select distinct message.threadRoot.messageId
+            select distinct message.threadRoot.id
             from GmailMessage message
-            where message.memberId = :memberId
+            where message.teamMember.id = :teamMemberId
               and message.threadRoot is not null
               and message.direction = com.crm.back.data.entity.mail.GmailMessageDirection.INCOMING
               and message.deleted = false
             """)
-    List<UUID> findThreadRootIdsWithIncomingReply(@Param("memberId") UUID memberId);
+    List<UUID> findThreadRootIdsWithIncomingReply(
+            @Param("teamMemberId") UUID teamMemberId
+    );
 }

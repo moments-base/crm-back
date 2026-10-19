@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerAiSummary;
+import com.crm.back.data.entity.customer.CustomerFunnelStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
@@ -27,6 +28,8 @@ public class CustomerResponse {
 
             @Schema(description = "전화번호", example = "010-1234-5678") String phoneNumber,
 
+            @Schema(description = "고객 퍼널 단계") CustomerFunnelStatus funnelStatus,
+
             @Schema(description = "생성일시") LocalDateTime createdAt) {
         public static CustomerListResponse from(Customer customer) {
             return CustomerListResponse.builder()
@@ -37,6 +40,7 @@ public class CustomerResponse {
                     .affiliation(customer.getAffiliation())
                     .email(customer.getEmail())
                     .phoneNumber(customer.getPhoneNumber())
+                    .funnelStatus(customer.getFunnelStatus())
                     .createdAt(customer.getCreatedAt())
                     .build();
         }
@@ -56,6 +60,8 @@ public class CustomerResponse {
             @Schema(description = "전화번호", example = "010-1234-5678") String phoneNumber,
 
             @Schema(description = "고객 요약", example = "B2B 솔루션 도입 검토") String summary,
+
+            @Schema(description = "고객 퍼널 단계") CustomerFunnelStatus funnelStatus,
 
             @Schema(description = "AI 요약 정보") CustomerAiSummaryResponse aiSummary,
 
@@ -95,6 +101,7 @@ public class CustomerResponse {
                     .email(customer.getEmail())
                     .phoneNumber(customer.getPhoneNumber())
                     .summary(customer.getSummary())
+                    .funnelStatus(customer.getFunnelStatus())
                     .aiSummary(CustomerAiSummaryResponse.from(latestAiSummary))
                     .createdAt(customer.getCreatedAt())
                     .updatedAt(customer.getUpdatedAt())

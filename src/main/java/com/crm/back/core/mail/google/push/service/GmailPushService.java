@@ -4,8 +4,9 @@ import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
 import com.crm.back.core.mail.google.push.security.GmailPubSubTokenVerifier;
 import com.crm.back.core.mail.google.push.service.GmailHistoryService.HistoryChanges;
+import com.crm.back.core.mail.google.push.service.client.GmailMessageClient;
+import com.crm.back.core.mail.google.push.service.client.GmailMessageClient.ReceivedMessage;
 import com.crm.back.core.mail.google.push.service.model.GmailPushNotification;
-import com.crm.back.core.mail.google.send.service.GmailReplyService;
 import com.crm.back.data.entity.mail.GmailOAuthConnection;
 import com.crm.back.data.repository.mail.GmailOAuthConnectionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,20 +31,24 @@ public class GmailPushService {
     private final GmailOAuthConnectionRepository connectionRepository;
     private final GmailAccessTokenService accessTokenService;
     private final GmailHistoryService historyService;
-    private final GmailReplyService replyService;
+    private final GmailMessageClient messageClient;
+    private final GmailIncomingMessageService incomingMessageService;
 
     public void receive(String authorizationHeader, String encodedNotification) {
         tokenVerifier.verify(authorizationHeader);
         GmailPushNotification notification = decode(encodedNotification);
 
-        connectionRepository.findByGoogleEmailIgnoreCase(notification.emailAddress())
-                .ifPresentOrElse(
-                        connection -> process(connection, notification),
-                        () -> log.info(
-                                "Ignoring Gmail push for disconnected account: {}",
-                                notification.emailAddress()
-                        )
-                );
+        var connections = connectionRepository.findAllByGoogleEmailIgnoreCase(
+                notification.emailAddress()
+        );
+        if (connections.isEmpty()) {
+            log.info(
+                    "Ignoring Gmail push for disconnected account: {}",
+                    notification.emailAddress()
+            );
+            return;
+        }
+        connections.forEach(connection -> process(connection, notification));
     }
 
     private void process(
@@ -60,19 +65,32 @@ public class GmailPushService {
             return;
         }
 
-        UUID memberId = connection.getMember().getId();
-        AccessCredential credential = accessTokenService.getValidCredential(memberId);
+        UUID teamMemberId = connection.getTeamMember().getId();
+        AccessCredential credential = accessTokenService.getValidCredential(teamMemberId);
         HistoryChanges changes = historyService.getMessageChanges(
                 credential.accessToken(),
                 previousHistoryId
         );
 
-        uniqueThreadIds(changes).forEach(threadId -> replyService.synchronizeThread(
-                memberId,
-                threadId,
-                credential.accessToken(),
-                credential.email()
-        ));
+        uniqueMessageIds(changes).forEach(messageId -> {
+            ReceivedMessage message = messageClient.getMessage(
+                    credential.accessToken(),
+                    messageId
+            );
+            boolean saved = incomingMessageService.save(connection.getTeamMember(), message);
+            log.info(
+                    "Received Gmail message: account={}, messageId={}, threadId={}, saved={}, "
+                            + "from={}, subject={}, html={}, body={}",
+                    credential.email(),
+                    message.messageId(),
+                    message.threadId(),
+                    saved,
+                    message.from(),
+                    message.subject(),
+                    message.html(),
+                    message.body()
+            );
+        });
 
         saveHistoryId(
                 connection,
@@ -98,13 +116,13 @@ public class GmailPushService {
         }
     }
 
-    private Set<String> uniqueThreadIds(HistoryChanges changes) {
-        Set<String> threadIds = new LinkedHashSet<>();
+    private Set<String> uniqueMessageIds(HistoryChanges changes) {
+        Set<String> messageIds = new LinkedHashSet<>();
         changes.messages().stream()
-                .map(GmailHistoryService.MessageReference::threadId)
-                .filter(threadId -> threadId != null && !threadId.isBlank())
-                .forEach(threadIds::add);
-        return threadIds;
+                .map(GmailHistoryService.MessageReference::id)
+                .filter(messageId -> messageId != null && !messageId.isBlank())
+                .forEach(messageIds::add);
+        return messageIds;
     }
 
     private void saveHistoryId(GmailOAuthConnection connection, String historyId) {

@@ -20,6 +20,7 @@ import com.crm.back.core.customer.controller.dto.CustomerRequest.CustomerUpdateR
 import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerDetailResponse;
 import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerListResponse;
 import com.crm.back.core.customer.service.CustomerService;
+import com.crm.back.data.entity.customer.CustomerFunnelStatus;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;
 
@@ -53,8 +54,13 @@ public class CustomerController {
     @GetMapping
     public ResponseEntity<List<CustomerListResponse>> getCustomers(
             @AuthMember AuthMemberData member,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId) {
-        List<CustomerListResponse> result = customerService.getCustomers(teamId, member);
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
+            @RequestParam(name = "funnelStatus", required = false) CustomerFunnelStatus funnelStatus) {
+        List<CustomerListResponse> result = customerService.getCustomers(
+                teamId,
+                funnelStatus,
+                member
+        );
         return ResponseEntity.ok(result);
     }
 

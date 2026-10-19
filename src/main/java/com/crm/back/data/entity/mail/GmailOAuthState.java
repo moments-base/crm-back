@@ -3,7 +3,8 @@ package com.crm.back.data.entity.mail;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.team.Team;
+import com.crm.back.data.entity.team.TeamMember;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,8 +34,12 @@ public class GmailOAuthState {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "member_id", nullable = false)
-    private Member member;
+    @JoinColumn(name = "team_id", nullable = false)
+    private Team team;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "team_member_id", nullable = false)
+    private TeamMember teamMember;
 
     @Column(name = "state_hash", nullable = false, unique = true, length = 64)
     private String stateHash;

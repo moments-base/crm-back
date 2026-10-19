@@ -1,20 +1,20 @@
 package com.crm.back.core.mail.google.send.service;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
 import com.crm.back.core.mail.google.send.controller.dto.GmailMessageListResponse;
 import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
+import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,20 +22,22 @@ import lombok.RequiredArgsConstructor;
 public class GmailMessageRecordService {
 
     private final GmailMessageRepository messageRepository;
+    private final GmailTeamMemberService teamMemberService;
 
     @Transactional
     public void recordSent(
             UUID messageId,
-            UUID memberId,
+            TeamMember teamMember,
             String senderEmail,
             GmailSendRequest request,
             String googleMessageId,
             String threadId
     ) {
         messageRepository.save(GmailMessage.builder()
-                .messageId(messageId)
-                .memberId(memberId)
-                .googleMessageId(googleMessageId)
+                .id(messageId)
+                .team(teamMember.getTeam())
+                .teamMember(teamMember)
+                .gmailMessageId(googleMessageId)
                 .threadId(threadId)
                 .senderEmail(senderEmail)
                 .toRecipients(serializeRecipients(request.to()))
@@ -55,18 +57,21 @@ public class GmailMessageRecordService {
                 .ifPresent(message -> message.markOpened(LocalDateTime.now()));
     }
 
-    public List<GmailMessageListResponse> getSentMessages(UUID memberId) {
+    public List<GmailMessageListResponse> getSentMessages(UUID teamId, UUID memberId) {
+        UUID teamMemberId = teamMemberService.getTeamMember(teamId, memberId).getId();
         List<GmailMessage> messages = messageRepository
-                .findAllByMemberIdAndThreadRootIsNullAndDeletedFalseOrderByCreatedAtDesc(memberId);
+                .findAllByTeamMemberIdAndThreadRootIsNullAndDeletedFalseOrderByCreatedAtDesc(
+                        teamMemberId
+                );
         Set<UUID> repliedMessageIds = Set.copyOf(
-                messageRepository.findThreadRootIdsWithIncomingReply(memberId)
+                messageRepository.findThreadRootIdsWithIncomingReply(teamMemberId)
         );
 
         return messages
                 .stream()
                 .map(message -> GmailMessageListResponse.from(
                         message,
-                        repliedMessageIds.contains(message.getMessageId())
+                        repliedMessageIds.contains(message.getId())
                 ))
                 .toList();
     }

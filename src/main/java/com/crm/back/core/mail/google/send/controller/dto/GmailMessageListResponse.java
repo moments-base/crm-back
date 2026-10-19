@@ -35,8 +35,8 @@ public record GmailMessageListResponse(
         List<LocalDateTime> openedAt = List.copyOf(message.getOpenedAt());
 
         return GmailMessageListResponse.builder()
-                .messageId(message.getMessageId())
-                .googleMessageId(message.getGoogleMessageId())
+                .messageId(message.getId())
+                .googleMessageId(message.getGmailMessageId())
                 .threadId(message.getThreadId())
                 .senderEmail(message.getSenderEmail())
                 .to(parseRecipients(message.getToRecipients()))

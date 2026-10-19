@@ -56,7 +56,7 @@ gmail:
     service-account-email: ${GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL:}
     renew-cron: ${GMAIL_PUSH_RENEW_CRON:0 0 3 * * *}
 
-logging:
-  level:
-    org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
+#logging:
+#  level:
+#    org.hibernate.SQL: DEBUG
+#    org.hibernate.orm.jdbc.bind: TRACE

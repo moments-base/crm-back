@@ -1,6 +1,7 @@
 package com.crm.back.core.mail.google.auth.controller.dto;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import lombok.Builder;
 
@@ -19,6 +20,8 @@ public final class GmailOAuthResponse {
     @Builder
     public record Connection(
             boolean connected,
+            UUID teamId,
+            UUID teamMemberId,
             String email,
             LocalDateTime connectedAt
     ) {

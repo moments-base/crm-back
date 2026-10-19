@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
+import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
 import com.crm.back.core.mail.google.send.service.client.GmailSendClient;
 import com.crm.back.core.mail.google.send.service.client.GmailSendClient.SentMessage;
 import com.crm.back.core.mail.google.send.service.client.GmailThreadClient;
@@ -36,6 +37,7 @@ import com.crm.back.core.mail.google.send.controller.dto.GmailReplySendResponse;
 import com.crm.back.core.mail.google.send.service.mime.GmailMimeMessageFactory;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
+import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -57,18 +59,20 @@ public class GmailReplyService {
 
     private final GmailMessageRepository messageRepository;
     private final GmailAccessTokenService accessTokenService;
+    private final GmailTeamMemberService teamMemberService;
     private final GmailThreadClient threadClient;
     private final GmailSendClient sendClient;
     private final GmailMimeMessageFactory mimeMessageFactory;
 
     @Transactional
-    public GmailConversationResponse getConversation(UUID memberId, UUID messageId) {
-        GmailMessage sentMessage = findMessage(memberId, messageId);
+    public GmailConversationResponse getConversation(UUID teamId, UUID memberId, UUID messageId) {
+        TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
+        GmailMessage sentMessage = findMessage(teamMember.getId(), messageId);
         if (!hasThread(sentMessage)) {
             return storedConversation(sentMessage, storedMessages(sentMessage), List.of());
         }
 
-        AccessCredential credential = accessTokenService.getValidCredential(memberId);
+        AccessCredential credential = accessTokenService.getValidCredential(teamMember.getId());
         ThreadPayload thread = threadClient.getThread(credential.accessToken(), sentMessage.getThreadId());
         synchronizeThread(thread, sentMessage, credential.email());
         List<GmailMessage> storedMessages = storedMessages(sentMessage);
@@ -85,33 +89,19 @@ public class GmailReplyService {
     }
 
     @Transactional
-    public void synchronizeThread(
-            UUID memberId,
-            String threadId,
-            String accessToken,
-            String connectedEmail
-    ) {
-        messageRepository
-                .findByMemberIdAndThreadIdAndThreadRootIsNullAndDeletedFalse(memberId, threadId)
-                .ifPresent(rootMessage -> synchronizeThread(
-                        threadClient.getThread(accessToken, threadId),
-                        rootMessage,
-                        connectedEmail
-                ));
-    }
-
-    @Transactional
     public GmailReplySendResponse sendReply(
+            UUID teamId,
             UUID memberId,
             UUID messageId,
             GmailReplySendRequest request
     ) {
-        GmailMessage sentMessage = findMessage(memberId, messageId);
+        TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
+        GmailMessage sentMessage = findMessage(teamMember.getId(), messageId);
         if (!hasThread(sentMessage)) {
             throw new IllegalArgumentException("Gmail 스레드 ID가 없어 답장을 보낼 수 없습니다.");
         }
 
-        AccessCredential credential = accessTokenService.getValidCredential(memberId);
+        AccessCredential credential = accessTokenService.getValidCredential(teamMember.getId());
         ThreadPayload thread = threadClient.getThread(credential.accessToken(), sentMessage.getThreadId());
         synchronizeThread(thread, sentMessage, credential.email());
         MessagePayload target = replyTarget(thread, sentMessage, credential.email());
@@ -171,7 +161,7 @@ public class GmailReplyService {
             if (message.id() == null || message.id().isBlank()) {
                 continue;
             }
-            Integer currentOrder = rootMessage.getGoogleMessageId().equals(message.id())
+            Integer currentOrder = rootMessage.getGmailMessageId().equals(message.id())
                     ? null
                     : ++replyOrder;
             synchronizeMessage(rootMessage, connectedEmail, message, currentOrder);
@@ -207,8 +197,8 @@ public class GmailReplyService {
         }
 
         GmailMessage threadRoot = rootMessage;
-        messageRepository.findByMemberIdAndGoogleMessageIdAndDeletedFalse(
-                        rootMessage.getMemberId(),
+        messageRepository.findByTeamMemberIdAndGmailMessageIdAndDeletedFalse(
+                        rootMessage.getTeamMember().getId(),
                         message.id()
                 )
                 .map(existing -> {
@@ -241,9 +231,10 @@ public class GmailReplyService {
                 })
                 .orElseGet(() -> {
                     GmailMessage synchronizedMessage = GmailMessage.builder()
-                            .messageId(UUID.randomUUID())
-                            .memberId(rootMessage.getMemberId())
-                            .googleMessageId(message.id())
+                            .id(UUID.randomUUID())
+                            .team(rootMessage.getTeam())
+                            .teamMember(rootMessage.getTeamMember())
+                            .gmailMessageId(message.id())
                             .threadId(message.threadId() == null
                                     ? rootMessage.getThreadId()
                                     : message.threadId())
@@ -276,9 +267,10 @@ public class GmailReplyService {
             String inReplyToHeader
     ) {
         GmailMessage outgoing = GmailMessage.builder()
-                .messageId(UUID.randomUUID())
-                .memberId(rootMessage.getMemberId())
-                .googleMessageId(sent.id())
+                .id(UUID.randomUUID())
+                .team(rootMessage.getTeam())
+                .teamMember(rootMessage.getTeamMember())
+                .gmailMessageId(sent.id())
                 .threadId(sent.threadId() == null ? rootMessage.getThreadId() : sent.threadId())
                 .threadRoot(rootMessage)
                 .replyOrder(nextReplyOrder(rootMessage))
@@ -296,8 +288,11 @@ public class GmailReplyService {
         messageRepository.save(outgoing);
     }
 
-    private GmailMessage findMessage(UUID memberId, UUID messageId) {
-        return messageRepository.findByMessageIdAndMemberIdAndDeletedFalse(messageId, memberId)
+    private GmailMessage findMessage(UUID teamMemberId, UUID messageId) {
+        return messageRepository.findByIdAndTeamMemberIdAndDeletedFalse(
+                        messageId,
+                        teamMemberId
+                )
                 .orElseThrow(() -> new EntityNotFoundException("보낸 Gmail 메시지를 찾을 수 없습니다."));
     }
 
@@ -310,8 +305,8 @@ public class GmailReplyService {
             return List.of(rootMessage);
         }
         return messageRepository
-                .findAllByMemberIdAndThreadIdAndDeletedFalse(
-                        rootMessage.getMemberId(),
+                .findAllByTeamMemberIdAndThreadIdAndDeletedFalse(
+                        rootMessage.getTeamMember().getId(),
                         rootMessage.getThreadId()
                 )
                 .stream()
@@ -341,7 +336,7 @@ public class GmailReplyService {
             messages = List.of(localOriginal(rootMessage));
         }
         return GmailConversationResponse.builder()
-                .messageId(rootMessage.getMessageId())
+                .messageId(rootMessage.getId())
                 .threadId(rootMessage.getThreadId())
                 .messages(messages)
                 .build();
@@ -354,12 +349,12 @@ public class GmailReplyService {
                 ? Direction.OUTGOING
                 : Direction.INCOMING;
         return GmailConversationResponse.Message.builder()
-                .id(message.getMessageId())
+                .id(message.getId())
                 .threadRootMessageId(message.getThreadRoot() == null
                         ? null
-                        : message.getThreadRoot().getMessageId())
+                        : message.getThreadRoot().getId())
                 .replyOrder(message.getReplyOrder())
-                .googleMessageId(message.getGoogleMessageId())
+                .googleMessageId(message.getGmailMessageId())
                 .direction(direction)
                 .from(message.getSenderEmail())
                 .to(storedRecipients(message.getToRecipients()))
@@ -396,8 +391,8 @@ public class GmailReplyService {
 
     private GmailConversationResponse.Message localOriginal(GmailMessage message) {
         return GmailConversationResponse.Message.builder()
-                .id(message.getMessageId())
-                .googleMessageId(message.getGoogleMessageId())
+                .id(message.getId())
+                .googleMessageId(message.getGmailMessageId())
                 .direction(Direction.OUTGOING)
                 .from(message.getSenderEmail())
                 .to(storedRecipients(message.getToRecipients()))
@@ -423,7 +418,7 @@ public class GmailReplyService {
             }
         }
         return messages.stream()
-                .filter(message -> sentMessage.getGoogleMessageId().equals(message.id()))
+                .filter(message -> sentMessage.getGmailMessageId().equals(message.id()))
                 .findFirst()
                 .orElse(null);
     }

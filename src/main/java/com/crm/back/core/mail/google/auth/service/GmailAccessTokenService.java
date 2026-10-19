@@ -22,8 +22,8 @@ public class GmailAccessTokenService {
     private final GmailTokenCipher tokenCipher;
 
     @Transactional
-    public AccessCredential getValidCredential(UUID memberId) {
-        GmailOAuthConnection connection = connectionRepository.findByMemberId(memberId)
+    public AccessCredential getValidCredential(UUID teamMemberId) {
+        GmailOAuthConnection connection = connectionRepository.findByTeamMemberId(teamMemberId)
                 .orElseThrow(() -> new OAuthException("연결된 Gmail 계정이 없습니다."));
 
         if (connection.getAccessTokenExpiresAt().isAfter(LocalDateTime.now().plusMinutes(1))) {

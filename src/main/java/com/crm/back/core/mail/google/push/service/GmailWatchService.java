@@ -28,12 +28,12 @@ public class GmailWatchService {
     private final GmailAccessTokenService accessTokenService;
     private final GmailOAuthConnectionRepository connectionRepository;
 
-    public void register(UUID memberId) {
+    public void register(UUID teamMemberId) {
         if (!properties.enabled()) {
             return;
         }
-        AccessCredential credential = accessTokenService.getValidCredential(memberId);
-        GmailOAuthConnection connection = connectionRepository.findByMemberId(memberId)
+        AccessCredential credential = accessTokenService.getValidCredential(teamMemberId);
+        GmailOAuthConnection connection = connectionRepository.findByTeamMemberId(teamMemberId)
                 .orElseThrow(() -> new OAuthException("연결된 Gmail 계정이 없습니다."));
         register(connection, credential.accessToken());
     }
@@ -48,11 +48,11 @@ public class GmailWatchService {
         connectionRepository.save(connection);
     }
 
-    public void stop(UUID memberId) {
+    public void stop(UUID teamMemberId) {
         if (!properties.enabled()) {
             return;
         }
-        AccessCredential credential = accessTokenService.getValidCredential(memberId);
+        AccessCredential credential = accessTokenService.getValidCredential(teamMemberId);
         watchClient.stop(credential.accessToken());
     }
 
@@ -62,11 +62,15 @@ public class GmailWatchService {
             return;
         }
         LocalDateTime expiresBefore = LocalDateTime.now().plusDays(1);
-        for (UUID memberId : connectionRepository.findMemberIdsRequiringWatchRenewal(expiresBefore)) {
+        for (UUID teamMemberId : connectionRepository.findTeamMemberIdsRequiringWatchRenewal(expiresBefore)) {
             try {
-                register(memberId);
+                register(teamMemberId);
             } catch (RuntimeException e) {
-                log.warn("Gmail watch renewal failed for member {}: {}", memberId, e.getMessage());
+                log.warn(
+                        "Gmail watch renewal failed for team member {}: {}",
+                        teamMemberId,
+                        e.getMessage()
+                );
             }
         }
     }

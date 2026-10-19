@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 import com.crm.back.data.entity.basic.BaseEntity;
+import com.crm.back.data.entity.team.Team;
+import com.crm.back.data.entity.team.TeamMember;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.CollectionTable;
@@ -35,13 +37,18 @@ public class GmailMessage extends BaseEntity {
 
     @Id
     @Column(name = "id")
-    private UUID messageId;
+    private UUID id;
 
-    @Column(name = "member_id", nullable = false)
-    private UUID memberId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "team_id", nullable = false)
+    private Team team;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "team_member_id", nullable = false)
+    private TeamMember teamMember;
 
     @Column(name = "google_message_id", nullable = false, length = 255)
-    private String googleMessageId;
+    private String gmailMessageId;
 
     @Column(name = "thread_id", length = 255)
     private String threadId;

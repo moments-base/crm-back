@@ -16,7 +16,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.OAuthException;
 import com.crm.back.core.mail.google.auth.service.client.GmailOAuthClient;
 import com.crm.back.core.mail.google.auth.service.client.GmailOAuthClient.TokenPayload;
@@ -25,10 +24,9 @@ import com.crm.back.core.mail.google.auth.controller.dto.GmailOAuthResponse;
 import com.crm.back.core.mail.google.auth.controller.handler.GmailTokenCipher;
 import com.crm.back.core.mail.google.auth.service.GmailOAuthStateService.ConsumedState;
 import com.crm.back.core.mail.google.push.service.GmailWatchService;
-import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.mail.GmailOAuthConnection;
 import com.crm.back.data.entity.mail.GmailOAuthState;
-import com.crm.back.data.repository.basic.MemberRepository;
+import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.mail.GmailOAuthConnectionRepository;
 import com.crm.back.data.repository.mail.GmailOAuthStateRepository;
 
@@ -43,17 +41,16 @@ public class GmailOAuthService {
     private final GmailOAuthProperties properties;
     private final GmailOAuthClient googleClient;
     private final GmailTokenCipher tokenCipher;
-    private final MemberRepository memberRepository;
+    private final GmailTeamMemberService teamMemberService;
     private final GmailOAuthConnectionRepository connectionRepository;
     private final GmailOAuthStateRepository stateRepository;
     private final GmailOAuthStateService oauthStateService;
     private final GmailWatchService gmailWatchService;
 
     @Transactional
-    public GmailOAuthResponse.AuthorizationUrl createAuthorizationUrl(UUID memberId) {
+    public GmailOAuthResponse.AuthorizationUrl createAuthorizationUrl(UUID teamId, UUID memberId) {
         properties.validate();
-        Member member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new EntityNotFoundException("회원을 찾을 수 없습니다."));
+        TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
 
         LocalDateTime now = LocalDateTime.now();
         stateRepository.deleteByExpiresAtBefore(now);
@@ -61,7 +58,8 @@ public class GmailOAuthService {
         String state = randomState();
         LocalDateTime expiresAt = now.plus(properties.getStateTtl());
         stateRepository.save(GmailOAuthState.builder()
-                .member(member)
+                .team(teamMember.getTeam())
+                .teamMember(teamMember)
                 .stateHash(hashState(state))
                 .createdAt(now)
                 .expiresAt(expiresAt)
@@ -87,25 +85,33 @@ public class GmailOAuthService {
     }
 
     @Transactional
-    public GmailOAuthResponse.Connection connect(UUID memberId, String code, String state) {
+    public GmailOAuthResponse.Connection connect(
+            UUID teamId,
+            UUID memberId,
+            String code,
+            String state
+    ) {
         properties.validate();
         ConsumedState consumedState = oauthStateService.consume(hashState(state));
         if (consumedState.isExpired(LocalDateTime.now())) {
             throw new OAuthException("OAuth 요청이 만료되었습니다. 다시 연결해 주세요.");
         }
-        if (!consumedState.memberId().equals(memberId)) {
+        if (!consumedState.teamId().equals(teamId)
+                || !consumedState.memberId().equals(memberId)) {
             throw new OAuthException("OAuth 요청 사용자와 현재 로그인 사용자가 일치하지 않습니다.");
         }
 
-        Member member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new EntityNotFoundException("회원을 찾을 수 없습니다."));
+        TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
+        if (!consumedState.teamMemberId().equals(teamMember.getId())) {
+            throw new OAuthException("OAuth 요청 팀 멤버와 현재 팀 멤버가 일치하지 않습니다.");
+        }
         TokenPayload tokens = googleClient.exchangeAuthorizationCode(code, properties.getRedirectUri());
         GmailOAuthClient.Profile profile = googleClient.getProfile(tokens.accessToken());
         LocalDateTime expiresAt = LocalDateTime.now().plusSeconds(expiresIn(tokens));
 
-        GmailOAuthConnection connection = connectionRepository.findByMemberId(memberId)
+        GmailOAuthConnection connection = connectionRepository.findByTeamMemberId(teamMember.getId())
                 .map(existing -> reconnect(existing, profile, tokens, expiresAt))
-                .orElseGet(() -> createConnection(member, profile, tokens, expiresAt));
+                .orElseGet(() -> createConnection(teamMember, profile, tokens, expiresAt));
         GmailOAuthConnection saved = connectionRepository.save(connection);
         gmailWatchService.register(saved, tokens.accessToken());
         return toResponse(saved);
@@ -113,17 +119,19 @@ public class GmailOAuthService {
 
     
     @Transactional(readOnly = true)
-    public GmailOAuthResponse.Connection getConnection(UUID memberId) {
-        return connectionRepository.findByMemberId(memberId)
+    public GmailOAuthResponse.Connection getConnection(UUID teamId, UUID memberId) {
+        TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
+        return connectionRepository.findByTeamMemberId(teamMember.getId())
                 .map(this::toResponse)
                 .orElseGet(GmailOAuthResponse.Connection::disconnected);
     }
 
     @Transactional
-    public void disconnect(UUID memberId) {
-        connectionRepository.findByMemberId(memberId).ifPresent(connection -> {
+    public void disconnect(UUID teamId, UUID memberId) {
+        TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
+        connectionRepository.findByTeamMemberId(teamMember.getId()).ifPresent(connection -> {
             try {
-                gmailWatchService.stop(memberId);
+                gmailWatchService.stop(teamMember.getId());
             } catch (RuntimeException e) {
                 log.warn("Gmail watch stop failed during disconnect: {}", e.getMessage());
             }
@@ -138,7 +146,7 @@ public class GmailOAuthService {
     }
 
     private GmailOAuthConnection createConnection(
-            Member member,
+            TeamMember teamMember,
             GmailOAuthClient.Profile profile,
             TokenPayload tokens,
             LocalDateTime expiresAt
@@ -147,7 +155,8 @@ public class GmailOAuthService {
             throw new OAuthException("Google이 refresh token을 반환하지 않았습니다. 권한을 제거한 뒤 다시 연결해 주세요.");
         }
         return GmailOAuthConnection.builder()
-                .member(member)
+                .team(teamMember.getTeam())
+                .teamMember(teamMember)
                 .googleEmail(profile.emailAddress())
                 .accessTokenEncrypted(tokenCipher.encrypt(tokens.accessToken()))
                 .refreshTokenEncrypted(tokenCipher.encrypt(tokens.refreshToken()))
@@ -178,6 +187,8 @@ public class GmailOAuthService {
     private GmailOAuthResponse.Connection toResponse(GmailOAuthConnection connection) {
         return GmailOAuthResponse.Connection.builder()
                 .connected(true)
+                .teamId(connection.getTeam().getId())
+                .teamMemberId(connection.getTeamMember().getId())
                 .email(connection.getGoogleEmail())
                 .connectedAt(connection.getCreatedAt())
                 .build();

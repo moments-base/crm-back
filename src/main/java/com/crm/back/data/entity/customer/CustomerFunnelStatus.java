@@ -1,6 +1,7 @@
-package com.crm.back.data.entity.customerFunnel;
+package com.crm.back.data.entity.customer;
 
 public enum CustomerFunnelStatus {
+    TEMPORARY("임시 고객"),
     POTENTIAL("잠재 고객"),
     INTERESTED("관심 고객"),
     ACTIVE("활성 고객"),
