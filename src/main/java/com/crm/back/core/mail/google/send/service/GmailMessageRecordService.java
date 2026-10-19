@@ -8,8 +8,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.crm.back.core.mail.google.send.dto.GmailMessageListResponse;
-import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
+import com.crm.back.core.mail.google.send.controller.dto.GmailMessageListResponse;
+import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.repository.mail.GmailMessageRepository;

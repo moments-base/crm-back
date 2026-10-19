@@ -6,12 +6,12 @@ import org.springframework.stereotype.Service;
 
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
-import com.crm.back.core.mail.google.send.client.GmailSendClient;
-import com.crm.back.core.mail.google.send.client.GmailSendClient.SentMessage;
+import com.crm.back.core.mail.google.send.service.client.GmailSendClient;
+import com.crm.back.core.mail.google.send.service.client.GmailSendClient.SentMessage;
 import com.crm.back.core.mail.google.send.config.GmailReadReceiptProperties;
-import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
-import com.crm.back.core.mail.google.send.dto.GmailSendResponse;
-import com.crm.back.core.mail.google.send.mime.GmailMimeMessageFactory;
+import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
+import com.crm.back.core.mail.google.send.controller.dto.GmailSendResponse;
+import com.crm.back.core.mail.google.send.service.mime.GmailMimeMessageFactory;
 
 import lombok.RequiredArgsConstructor;
 

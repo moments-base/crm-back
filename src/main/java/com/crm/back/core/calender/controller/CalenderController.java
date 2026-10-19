@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.crm.back.core.calender.dto.CalenderRequest.Create;
-import com.crm.back.core.calender.dto.CalenderRequest.Update;
-import com.crm.back.core.calender.dto.CalenderResponse;
+import com.crm.back.core.calender.controller.dto.CalenderRequest.Create;
+import com.crm.back.core.calender.controller.dto.CalenderRequest.Update;
+import com.crm.back.core.calender.controller.dto.CalenderResponse;
 import com.crm.back.core.calender.service.CalenderService;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;

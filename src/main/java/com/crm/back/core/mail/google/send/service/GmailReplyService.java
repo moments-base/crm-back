@@ -22,18 +22,18 @@ import org.springframework.transaction.annotation.Transactional;
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
-import com.crm.back.core.mail.google.send.client.GmailSendClient;
-import com.crm.back.core.mail.google.send.client.GmailSendClient.SentMessage;
-import com.crm.back.core.mail.google.send.client.GmailThreadClient;
-import com.crm.back.core.mail.google.send.client.GmailThreadClient.Header;
-import com.crm.back.core.mail.google.send.client.GmailThreadClient.MessagePart;
-import com.crm.back.core.mail.google.send.client.GmailThreadClient.MessagePayload;
-import com.crm.back.core.mail.google.send.client.GmailThreadClient.ThreadPayload;
-import com.crm.back.core.mail.google.send.dto.GmailConversationResponse;
-import com.crm.back.core.mail.google.send.dto.GmailConversationResponse.Direction;
-import com.crm.back.core.mail.google.send.dto.GmailReplySendRequest;
-import com.crm.back.core.mail.google.send.dto.GmailReplySendResponse;
-import com.crm.back.core.mail.google.send.mime.GmailMimeMessageFactory;
+import com.crm.back.core.mail.google.send.service.client.GmailSendClient;
+import com.crm.back.core.mail.google.send.service.client.GmailSendClient.SentMessage;
+import com.crm.back.core.mail.google.send.service.client.GmailThreadClient;
+import com.crm.back.core.mail.google.send.service.client.GmailThreadClient.Header;
+import com.crm.back.core.mail.google.send.service.client.GmailThreadClient.MessagePart;
+import com.crm.back.core.mail.google.send.service.client.GmailThreadClient.MessagePayload;
+import com.crm.back.core.mail.google.send.service.client.GmailThreadClient.ThreadPayload;
+import com.crm.back.core.mail.google.send.controller.dto.GmailConversationResponse;
+import com.crm.back.core.mail.google.send.controller.dto.GmailConversationResponse.Direction;
+import com.crm.back.core.mail.google.send.controller.dto.GmailReplySendRequest;
+import com.crm.back.core.mail.google.send.controller.dto.GmailReplySendResponse;
+import com.crm.back.core.mail.google.send.service.mime.GmailMimeMessageFactory;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
@@ -82,6 +82,22 @@ public class GmailReplyService {
                         ))
                         .toList();
         return storedConversation(sentMessage, storedMessages, liveMessages);
+    }
+
+    @Transactional
+    public void synchronizeThread(
+            UUID memberId,
+            String threadId,
+            String accessToken,
+            String connectedEmail
+    ) {
+        messageRepository
+                .findByMemberIdAndThreadIdAndThreadRootIsNullAndDeletedFalse(memberId, threadId)
+                .ifPresent(rootMessage -> synchronizeThread(
+                        threadClient.getThread(accessToken, threadId),
+                        rootMessage,
+                        connectedEmail
+                ));
     }
 
     @Transactional

@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.crm.back.core.mail.google.auth.dto.GmailOAuthCodeRequest;
-import com.crm.back.core.mail.google.auth.dto.GmailOAuthResponse;
+import com.crm.back.core.mail.google.auth.controller.dto.GmailOAuthCodeRequest;
+import com.crm.back.core.mail.google.auth.controller.dto.GmailOAuthResponse;
 import com.crm.back.core.mail.google.auth.service.GmailOAuthService;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;

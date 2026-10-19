@@ -1,28 +1,24 @@
 package com.crm.back.core.mail.google.push.service;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.util.UriComponentsBuilder;
-
 import com.crm.back.config.exception.OAuthException;
-import com.crm.back.core.mail.google.push.client.GmailHistoryExpiredException;
-
+import com.crm.back.core.mail.google.push.service.client.GmailHistoryExpiredException;
+import com.crm.back.core.mail.google.push.service.client.GmailHistoryFeignClient;
+import com.crm.back.core.mail.google.push.service.client.GmailHistoryFeignClient.HistoryResponse;
+import com.crm.back.core.mail.google.push.service.client.GmailHistoryFeignClient.MessageAdded;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class GmailHistoryService {
 
-    private static final String HISTORY_URL = "https://gmail.googleapis.com/gmail/v1/users/me/history";
-
-    private final RestClient restClient;
+    private final GmailHistoryFeignClient historyFeignClient;
 
     public HistoryChanges getMessageChanges(String accessToken, String startHistoryId) {
         List<MessageReference> messages = new ArrayList<>();
@@ -37,6 +33,7 @@ public class GmailHistoryService {
                         .flatMap(history -> history.messagesAdded().stream())
                         .map(MessageAdded::message)
                         .filter(message -> message != null && message.id() != null)
+                        .map(message -> new MessageReference(message.id(), message.threadId()))
                         .forEach(messages::add);
             }
             if (response.historyId() != null && !response.historyId().isBlank()) {
@@ -50,53 +47,38 @@ public class GmailHistoryService {
 
     private HistoryResponse getPage(String accessToken, String startHistoryId, String pageToken) {
         try {
-            UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromUriString(HISTORY_URL)
-                    .queryParam("startHistoryId", startHistoryId)
-                    .queryParam("historyTypes", "messageAdded");
-            if (pageToken != null && !pageToken.isBlank()) {
-                uriBuilder.queryParam("pageToken", pageToken);
-            }
-
-            HistoryResponse response = restClient.get()
-                    .uri(uriBuilder.build().encode().toUri())
-                    .headers(headers -> headers.setBearerAuth(accessToken))
-                    .retrieve()
-                    .body(HistoryResponse.class);
+            HistoryResponse response = historyFeignClient.getHistory(
+                    bearer(accessToken),
+                    startHistoryId,
+                    "messageAdded",
+                    pageToken
+            );
             if (response == null) {
                 throw new IllegalStateException("Gmail History API 응답이 비어 있습니다.");
             }
             return response;
-        } catch (RestClientResponseException e) {
-            if (e.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
+        } catch (FeignException e) {
+            if (e.status() == 404) {
                 throw new GmailHistoryExpiredException("Gmail historyId가 만료되었습니다.");
             }
             log.warn(
                     "Gmail History API request failed: HTTP {}, body={}",
-                    e.getStatusCode().value(),
-                    e.getResponseBodyAsString()
+                    e.status(),
+                    e.contentUTF8()
             );
             throw new OAuthException(
-                    "Gmail 변경 이력 조회에 실패했습니다. (HTTP " + e.getStatusCode().value() + ")"
+                    "Gmail 변경 이력 조회에 실패했습니다. (HTTP " + e.status() + ")"
             );
         }
+    }
+
+    private String bearer(String accessToken) {
+        return "Bearer " + accessToken;
     }
 
     public record HistoryChanges(List<MessageReference> messages, String historyId) {
     }
 
     public record MessageReference(String id, String threadId) {
-    }
-
-    private record HistoryResponse(
-            List<History> history,
-            String nextPageToken,
-            String historyId
-    ) {
-    }
-
-    private record History(String id, List<MessageAdded> messagesAdded) {
-    }
-
-    private record MessageAdded(MessageReference message) {
     }
 }

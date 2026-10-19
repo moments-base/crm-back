@@ -14,12 +14,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.crm.back.core.mail.google.send.dto.GmailConversationResponse;
-import com.crm.back.core.mail.google.send.dto.GmailMessageListResponse;
-import com.crm.back.core.mail.google.send.dto.GmailReplySendRequest;
-import com.crm.back.core.mail.google.send.dto.GmailReplySendResponse;
-import com.crm.back.core.mail.google.send.dto.GmailSendRequest;
-import com.crm.back.core.mail.google.send.dto.GmailSendResponse;
+import com.crm.back.core.mail.google.send.controller.dto.GmailConversationResponse;
+import com.crm.back.core.mail.google.send.controller.dto.GmailMessageListResponse;
+import com.crm.back.core.mail.google.send.controller.dto.GmailReplySendRequest;
+import com.crm.back.core.mail.google.send.controller.dto.GmailReplySendResponse;
+import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
+import com.crm.back.core.mail.google.send.controller.dto.GmailSendResponse;
 import com.crm.back.core.mail.google.send.service.GmailMessageService;
 import com.crm.back.core.mail.google.send.service.GmailMessageRecordService;
 import com.crm.back.core.mail.google.send.service.GmailReplyService;

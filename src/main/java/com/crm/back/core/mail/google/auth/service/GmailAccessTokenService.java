@@ -1,19 +1,17 @@
 package com.crm.back.core.mail.google.auth.service;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
-
+import com.crm.back.config.exception.OAuthException;
+import com.crm.back.core.mail.google.auth.controller.handler.GmailTokenCipher;
+import com.crm.back.core.mail.google.auth.service.client.GmailOAuthClient;
+import com.crm.back.core.mail.google.auth.service.client.GmailOAuthClient.TokenPayload;
+import com.crm.back.data.entity.mail.GmailOAuthConnection;
+import com.crm.back.data.repository.mail.GmailOAuthConnectionRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.crm.back.config.exception.OAuthException;
-import com.crm.back.core.mail.google.auth.client.GmailOAuthClient;
-import com.crm.back.core.mail.google.auth.client.GmailOAuthClient.TokenPayload;
-import com.crm.back.core.mail.google.auth.security.GmailTokenCipher;
-import com.crm.back.data.entity.mail.GmailOAuthConnection;
-import com.crm.back.data.repository.mail.GmailOAuthConnectionRepository;
-
-import lombok.RequiredArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor 

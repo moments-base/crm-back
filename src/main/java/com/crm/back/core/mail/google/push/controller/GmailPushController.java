@@ -8,9 +8,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.crm.back.core.mail.google.push.dto.GmailPubSubPushRequest;
-import com.crm.back.core.mail.google.push.handler.GmailPushHandler;
-import com.crm.back.core.mail.google.push.security.GmailPubSubTokenVerifier;
+import com.crm.back.core.mail.google.push.controller.dto.GmailPubSubPushRequest;
+import com.crm.back.core.mail.google.push.service.GmailPushService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,16 +18,14 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/mail/google/push")
 public class GmailPushController {
 
-    private final GmailPubSubTokenVerifier tokenVerifier;
-    private final GmailPushHandler pushHandler;
+    private final GmailPushService gmailPushService;
 
     @PostMapping
     public ResponseEntity<Void> receive(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @RequestBody GmailPubSubPushRequest request
     ) {
-        tokenVerifier.verify(authorization);
-        pushHandler.handle(request);
+        gmailPushService.receive(authorization, request.encodedData());
         return ResponseEntity.noContent().build();
     }
 }

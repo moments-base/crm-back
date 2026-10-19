@@ -18,11 +18,11 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.OAuthException;
-import com.crm.back.core.mail.google.auth.client.GmailOAuthClient;
-import com.crm.back.core.mail.google.auth.client.GmailOAuthClient.TokenPayload;
+import com.crm.back.core.mail.google.auth.service.client.GmailOAuthClient;
+import com.crm.back.core.mail.google.auth.service.client.GmailOAuthClient.TokenPayload;
 import com.crm.back.core.mail.google.auth.config.GmailOAuthProperties;
-import com.crm.back.core.mail.google.auth.dto.GmailOAuthResponse;
-import com.crm.back.core.mail.google.auth.security.GmailTokenCipher;
+import com.crm.back.core.mail.google.auth.controller.dto.GmailOAuthResponse;
+import com.crm.back.core.mail.google.auth.controller.handler.GmailTokenCipher;
 import com.crm.back.core.mail.google.auth.service.GmailOAuthStateService.ConsumedState;
 import com.crm.back.core.mail.google.push.service.GmailWatchService;
 import com.crm.back.data.entity.basic.Member;

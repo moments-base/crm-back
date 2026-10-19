@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.crm.back.core.customer.dto.CustomerRequest.CustomerCreateRequest;
-import com.crm.back.core.customer.dto.CustomerRequest.CustomerUpdateRequest;
-import com.crm.back.core.customer.dto.CustomerResponse.CustomerDetailResponse;
-import com.crm.back.core.customer.dto.CustomerResponse.CustomerListResponse;
+import com.crm.back.core.customer.controller.dto.CustomerRequest.CustomerCreateRequest;
+import com.crm.back.core.customer.controller.dto.CustomerRequest.CustomerUpdateRequest;
+import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerDetailResponse;
+import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerListResponse;
 import com.crm.back.core.customer.service.CustomerService;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;

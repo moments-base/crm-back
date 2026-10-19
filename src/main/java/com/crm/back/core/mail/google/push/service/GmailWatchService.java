@@ -1,24 +1,22 @@
 package com.crm.back.core.mail.google.push.service;
 
+import com.crm.back.config.exception.OAuthException;
+import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
+import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
+import com.crm.back.core.mail.google.push.config.GmailPushProperties;
+import com.crm.back.core.mail.google.push.service.client.GmailWatchClient;
+import com.crm.back.core.mail.google.push.service.client.GmailWatchClient.WatchResponse;
+import com.crm.back.data.entity.mail.GmailOAuthConnection;
+import com.crm.back.data.repository.mail.GmailOAuthConnectionRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
-
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-
-import com.crm.back.config.exception.OAuthException;
-import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
-import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
-import com.crm.back.core.mail.google.push.client.GmailWatchClient;
-import com.crm.back.core.mail.google.push.client.GmailWatchClient.WatchResponse;
-import com.crm.back.core.mail.google.push.config.GmailPushProperties;
-import com.crm.back.data.entity.mail.GmailOAuthConnection;
-import com.crm.back.data.repository.mail.GmailOAuthConnectionRepository;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -45,7 +43,7 @@ public class GmailWatchService {
             return;
         }
         properties.validate();
-        WatchResponse response = watchClient.watchInbox(accessToken, properties.getTopicName());
+        WatchResponse response = watchClient.watchInbox(accessToken, properties.topicName());
         connection.updateWatch(response.historyId(), expiration(response.expiration()));
         connectionRepository.save(connection);
     }

@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.crm.back.core.customer.dto.CustomerMemoRequest.Create;
-import com.crm.back.core.customer.dto.CustomerMemoRequest.Update;
-import com.crm.back.core.customer.dto.CustomerMemoResponse;
+import com.crm.back.core.customer.controller.dto.CustomerMemoRequest.Create;
+import com.crm.back.core.customer.controller.dto.CustomerMemoRequest.Update;
+import com.crm.back.core.customer.controller.dto.CustomerMemoResponse;
 import com.crm.back.core.customer.service.CustomerMemoService;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;

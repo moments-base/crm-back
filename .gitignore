@@ -39,3 +39,4 @@ Thumbs.db
 
 ### Environment Variables ###
 .env
+.gradle-codex/
