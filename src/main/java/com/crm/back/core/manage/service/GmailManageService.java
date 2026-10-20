@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
 import com.crm.back.core.manage.controller.dto.GmailManageSummaryResponse;
 import com.crm.back.core.manage.controller.dto.GmailBulkPerformanceResponse;
-import com.crm.back.core.mail.google.send.controller.dto.GmailMessageListResponse;
+import com.crm.back.core.manage.controller.dto.GmailPendingReplyResponse;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
@@ -96,15 +96,15 @@ public class GmailManageService {
         return List.copyOf(ranked);
     }
 
-    public List<GmailMessageListResponse> getUnrepliedMessages(
+    public List<GmailPendingReplyResponse> getPendingReplies(
             UUID teamId,
             UUID memberId
     ) {
         TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
         return messageRepository
-                .findUnrepliedRootMessagesOrderByLatest(teamMember.getId())
+                .findPendingReplyMessagesOrderByLatest(teamMember.getId())
                 .stream()
-                .map(message -> GmailMessageListResponse.from(message, false))
+                .map(GmailPendingReplyResponse::from)
                 .toList();
     }
 

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.crm.back.core.manage.controller.dto.GmailManageSummaryResponse;
 import com.crm.back.core.manage.controller.dto.GmailBulkPerformanceResponse;
-import com.crm.back.core.mail.google.send.controller.dto.GmailMessageListResponse;
+import com.crm.back.core.manage.controller.dto.GmailPendingReplyResponse;
 import com.crm.back.core.manage.service.GmailManageService;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;
@@ -50,14 +50,14 @@ public class GmailManageController {
         );
     }
 
-    @Operation(summary = "답장받지 않은 Gmail 최신 목록 조회")
-    @GetMapping("/unreplied-messages")
-    public ResponseEntity<List<GmailMessageListResponse>> getUnrepliedMessages(
+    @Operation(summary = "답장이 필요한 Gmail 최신 목록 조회")
+    @GetMapping("/pending-replies")
+    public ResponseEntity<List<GmailPendingReplyResponse>> getPendingReplies(
             @AuthMember AuthMemberData member,
             @RequestParam("teamId") UUID teamId
     ) {
         return ResponseEntity.ok(
-                gmailManageService.getUnrepliedMessages(teamId, member.id())
+                gmailManageService.getPendingReplies(teamId, member.id())
         );
     }
 }

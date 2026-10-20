@@ -85,24 +85,23 @@ public interface GmailMessageRepository extends JpaRepository<GmailMessage, UUID
             """)
     long countRepliedRootMessages(@Param("teamMemberId") UUID teamMemberId);
 
-    @EntityGraph(attributePaths = {"openedAt", "bulkMessage"})
     @Query("""
             select message
             from GmailMessage message
             where message.teamMember.id = :teamMemberId
-              and message.threadRoot is null
-              and message.direction = com.crm.back.data.entity.mail.GmailMessageDirection.OUTGOING
+              and message.threadRoot is not null
+              and message.direction = com.crm.back.data.entity.mail.GmailMessageDirection.INCOMING
               and message.deleted = false
               and not exists (
-                  select reply.id
-                  from GmailMessage reply
-                  where reply.threadRoot = message
-                    and reply.direction = com.crm.back.data.entity.mail.GmailMessageDirection.INCOMING
-                    and reply.deleted = false
+                  select laterMessage.id
+                  from GmailMessage laterMessage
+                  where laterMessage.threadRoot = message.threadRoot
+                    and laterMessage.replyOrder > message.replyOrder
+                    and laterMessage.deleted = false
               )
             order by coalesce(message.sentAt, message.createdAt) desc
             """)
-    List<GmailMessage> findUnrepliedRootMessagesOrderByLatest(
+    List<GmailMessage> findPendingReplyMessagesOrderByLatest(
             @Param("teamMemberId") UUID teamMemberId
     );
 
