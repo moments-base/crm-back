@@ -1,5 +1,6 @@
 package com.crm.back.config;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.crm.back.secret.resolver.MemberArgumentResolver;
@@ -27,9 +28,19 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        List<String> origins = new ArrayList<>(allowedOrigins);
+        origins.add("chrome-extension://*");
+
         registry.addMapping("/api/**")
-                .allowedOriginPatterns(allowedOrigins.toArray(new String[0]))
-                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                .allowedOriginPatterns(origins.toArray(new String[0]))
+                .allowedMethods(
+                        "GET",
+                        "POST",
+                        "PUT",
+                        "PATCH",
+                        "DELETE",
+                        "OPTIONS"
+                )
                 .allowedHeaders("*")
                 .exposedHeaders("Authorization")
                 .allowCredentials(true);

@@ -8,9 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.ForbiddenException;
-import com.crm.back.core.customer.dto.CustomerMemoRequest.Create;
-import com.crm.back.core.customer.dto.CustomerMemoRequest.Update;
-import com.crm.back.core.customer.dto.CustomerMemoResponse;
+import com.crm.back.core.customer.controller.dto.CustomerMemoRequest.Create;
+import com.crm.back.core.customer.controller.dto.CustomerMemoRequest.Update;
+import com.crm.back.core.customer.controller.dto.CustomerMemoResponse;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerMemo;
 import com.crm.back.core.customer.event.CustomerSummaryEventPublisher;

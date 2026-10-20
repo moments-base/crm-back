@@ -9,12 +9,12 @@ import org.hibernate.annotations.SQLRestriction;
 
 import com.crm.back.data.entity.basic.BaseEntity;
 import com.crm.back.data.entity.team.Team;
-import com.crm.back.data.entity.calender.Calender;
-import com.crm.back.data.entity.customerFunnel.CustomerFunnel;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -51,7 +51,7 @@ public class Customer extends BaseEntity {
     @JoinColumn(name = "team_id", nullable = false, comment = "소속 팀 식별자")
     private Team team;
 
-    @Column(nullable = false, comment = "고객 이름")
+    @Column(comment = "고객 이름")
     private String name;
     @Column(comment = "고객 소속")
     private String affiliation;
@@ -62,8 +62,29 @@ public class Customer extends BaseEntity {
     @Column(columnDefinition = "TEXT", comment = "고객 요약")
     private String summary;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "funnel_status", nullable = false)
+    @Builder.Default
+    private CustomerFunnelStatus funnelStatus = CustomerFunnelStatus.POTENTIAL;
+
     public void updateSummary(String summary) {
         this.summary = summary;
+    }
+
+    public void promoteToPotential(String name) {
+        if ((this.name == null || this.name.isBlank())
+                && name != null
+                && !name.isBlank()) {
+            this.name = name.trim();
+        }
+        updateFunnelStatus(CustomerFunnelStatus.POTENTIAL);
+    }
+
+    public void updateFunnelStatus(CustomerFunnelStatus funnelStatus) {
+        if (funnelStatus == null) {
+            throw new IllegalArgumentException("Customer funnel status is required.");
+        }
+        this.funnelStatus = funnelStatus;
     }
 
     @Builder.Default
@@ -88,25 +109,27 @@ public class Customer extends BaseEntity {
     @OrderBy("createdAt DESC")
     private List<CustomerAiSummary> aiSummaries = new ArrayList<>();
 
-    @Builder.Default
-    @OneToMany(mappedBy = "customer", cascade = CascadeType.REMOVE)
-    private List<CustomerFunnel> funnels = new ArrayList<>();
-
-    @Builder.Default
-    @OneToMany(mappedBy = "customer", cascade = CascadeType.REMOVE)
-    private List<Calender> calenders = new ArrayList<>();
-
     public void addAiSummary(CustomerAiSummary aiSummary) {
         if (aiSummary == null) return;
         this.aiSummaries.add(aiSummary);
         aiSummary.setCustomer(this);
     }
 
-    public void update(String name, String affiliation, String email, String phoneNumber, String summary) {
+    public void update(
+            String name,
+            String affiliation,
+            String email,
+            String phoneNumber,
+            String summary,
+            CustomerFunnelStatus funnelStatus
+    ) {
         this.name = name;
         this.affiliation = affiliation;
         this.email = email;
         this.phoneNumber = phoneNumber;
         this.summary = summary;
+        if (funnelStatus != null) {
+            this.funnelStatus = funnelStatus;
+        }
     }
 }

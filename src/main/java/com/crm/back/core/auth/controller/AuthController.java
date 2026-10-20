@@ -11,9 +11,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.crm.back.config.exception.OAuthException;
-import com.crm.back.core.auth.dto.AuthResult;
-import com.crm.back.core.auth.dto.GoogleLoginRequest;
-import com.crm.back.core.auth.dto.UserResponse;
+import com.crm.back.core.auth.controller.dto.AuthResult;
+import com.crm.back.core.auth.controller.dto.GoogleLoginRequest;
+import com.crm.back.core.auth.controller.dto.UserResponse;
 import com.crm.back.core.auth.service.AuthService;
 import com.crm.back.core.auth.util.CookieUtils;
 import com.crm.back.data.entity.basic.Role;
