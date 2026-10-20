@@ -7,9 +7,17 @@ import lombok.Builder;
 
 @Builder
 public record GmailSendResponse(
-        String googleMessageId,
-        String threadId,
-        List<String> labelIds,
-        UUID messageId
+        UUID bulkMessageId,
+        List<Message> messages
 ) {
+
+    @Builder
+    public record Message(
+            UUID messageId,
+            String recipientEmail,
+            String googleMessageId,
+            String threadId,
+            List<String> labelIds
+    ) {
+    }
 }

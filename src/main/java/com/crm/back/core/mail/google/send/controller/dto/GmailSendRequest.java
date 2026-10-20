@@ -1,16 +1,15 @@
 package com.crm.back.core.mail.google.send.controller.dto;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import lombok.Builder;
+
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-
+@Builder
 public record GmailSendRequest(
-        List<@NotBlank @Email String> to,
+        @NotEmpty(message = "받는 사람(to)은 한 명 이상 필요합니다.")
+        List<@NotNull @Valid GmailSendTo> to,
         List<@NotBlank @Email String> cc,
         List<@NotBlank @Email String> bcc,
         @NotBlank
@@ -19,14 +18,10 @@ public record GmailSendRequest(
         @NotBlank String body,
         boolean html
 ) {
+    @Builder
+    public record GmailSendTo(
+            String name,
+            @NotBlank @Email String to
+    ) {}
 
-    @JsonIgnore
-    @AssertTrue(message = "받는 사람(to, cc, bcc) 중 한 명 이상이 필요합니다.")
-    public boolean isRecipientPresent() {
-        return hasValue(to) || hasValue(cc) || hasValue(bcc);
-    }
-
-    private boolean hasValue(List<String> recipients) {
-        return recipients != null && !recipients.isEmpty();
-    }
 }

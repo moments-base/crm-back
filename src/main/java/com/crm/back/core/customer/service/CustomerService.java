@@ -9,8 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.core.customer.controller.dto.CustomerRequest.CustomerCreateRequest;
+import com.crm.back.core.customer.controller.dto.CustomerRequest.CustomerFunnelUpdateRequest;
 import com.crm.back.core.customer.controller.dto.CustomerRequest.CustomerUpdateRequest;
 import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerDetailResponse;
+import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerFunnelResponse;
 import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerListResponse;
 import com.crm.back.core.customer.event.CustomerSummaryEventPublisher;
 import com.crm.back.data.entity.team.Team;
@@ -71,6 +73,16 @@ public class CustomerService {
     }
 
     @Transactional(readOnly = true)
+    public CustomerFunnelResponse getCustomerFunnel(
+        UUID teamId,
+        UUID customerId,
+        AuthMemberData authMemberData
+    ) {
+        Customer customer = findCustomer(teamId, customerId, authMemberData);
+        return CustomerFunnelResponse.from(customer);
+    }
+
+    @Transactional(readOnly = true)
     public List<CustomerListResponse> getCustomers(
         UUID teamId,
         CustomerFunnelStatus funnelStatus,
@@ -102,6 +114,19 @@ public class CustomerService {
                 dto.funnelStatus());
         customerSummaryEventPublisher.publish(customer.getId());
         return CustomerDetailResponse.from(customer);
+    }
+
+    @Transactional
+    public CustomerFunnelResponse updateCustomerFunnel(
+        UUID teamId,
+        UUID customerId,
+        CustomerFunnelUpdateRequest dto,
+        AuthMemberData authMemberData
+    ) {
+        Customer customer = findCustomer(teamId, customerId, authMemberData);
+        customer.updateFunnelStatus(dto.funnelStatus());
+        customerSummaryEventPublisher.publish(customer.getId());
+        return CustomerFunnelResponse.from(customer);
     }
 
     @Transactional

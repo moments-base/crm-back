@@ -73,7 +73,7 @@ public class GmailMessageController {
 
     @Operation(summary = "Gmail 메일 스레드에 답장 발송")
     @PostMapping("/{messageId}/replies")
-    public ResponseEntity<GmailReplySendResponse> sendReply(
+    public ResponseEntity<List<GmailReplySendResponse>> sendReply(
             @AuthMember AuthMemberData member,
             @RequestParam("teamId") UUID teamId,
             @PathVariable("messageId") UUID messageId,

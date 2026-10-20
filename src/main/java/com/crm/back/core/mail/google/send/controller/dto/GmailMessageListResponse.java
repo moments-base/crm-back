@@ -11,6 +11,9 @@ import lombok.Builder;
 @Builder
 public record GmailMessageListResponse(
         UUID messageId,
+        UUID bulkMessageId,
+        String bulkTitle,
+        String bulkDescription,
         String googleMessageId,
         String threadId,
         String senderEmail,
@@ -36,6 +39,15 @@ public record GmailMessageListResponse(
 
         return GmailMessageListResponse.builder()
                 .messageId(message.getId())
+                .bulkMessageId(message.getBulkMessage() == null
+                        ? null
+                        : message.getBulkMessage().getId())
+                .bulkTitle(message.getBulkMessage() == null
+                        ? null
+                        : message.getBulkMessage().getTitle())
+                .bulkDescription(message.getBulkMessage() == null
+                        ? null
+                        : message.getBulkMessage().getDescription())
                 .googleMessageId(message.getGmailMessageId())
                 .threadId(message.getThreadId())
                 .senderEmail(message.getSenderEmail())

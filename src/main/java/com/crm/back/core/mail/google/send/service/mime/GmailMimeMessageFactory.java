@@ -1,15 +1,14 @@
 package com.crm.back.core.mail.google.send.service.mime;
 
+import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
+import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest.GmailSendTo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
-
-import org.springframework.stereotype.Component;
-
-import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
-
-import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
@@ -17,14 +16,14 @@ public class GmailMimeMessageFactory {
 
     private final GmailReadReceiptRenderer readReceiptRenderer;
 
-    public String create(String from, GmailSendRequest request, String readReceiptUrl) {
+    public String create(String from, GmailSendRequest dto, GmailSendTo to, String readReceiptUrl) {
         validateHeaderValue(from, "From");
 
         StringBuilder message = new StringBuilder();
 
-        String header = buildHeader(from, request);
+        String header = buildHeader(from, to, dto);
         message.append(header);
-        String body = buildBody(readReceiptUrl, request);
+        String body = buildBody(readReceiptUrl, dto);
         message.append(body);
 
         return Base64.getUrlEncoder().withoutPadding()
@@ -33,8 +32,7 @@ public class GmailMimeMessageFactory {
 
     public String createReply(
             String from,
-            List<String> to,
-            List<String> cc,
+            String to,
             String subject,
             String body,
             boolean html,
@@ -46,9 +44,19 @@ public class GmailMimeMessageFactory {
         validateOptionalHeaderValue(inReplyTo, "In-Reply-To");
         validateOptionalHeaderValue(references, "References");
 
-        GmailSendRequest request = new GmailSendRequest(to, cc, List.of(), subject, body, html);
+        GmailSendTo recipient = GmailSendTo.builder()
+                .to(to)
+                .build();
+        GmailSendRequest request = GmailSendRequest.builder()
+                .to(List.of(recipient))
+                .cc(List.of())
+                .bcc(List.of())
+                .subject(subject)
+                .body(body)
+                .html(html)
+                .build();
         StringBuilder message = new StringBuilder();
-        message.append(buildHeader(from, request));
+        message.append(buildHeader(from, recipient, request));
         appendOptionalHeader(message, "In-Reply-To", inReplyTo);
         appendOptionalHeader(message, "References", references);
         message.append(buildBody(null, request));
@@ -57,13 +65,15 @@ public class GmailMimeMessageFactory {
                 .encodeToString(message.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    private String buildHeader(String from, GmailSendRequest request) {
+    private String buildHeader(String from, GmailSendTo to, GmailSendRequest request) {
         StringBuilder message = new StringBuilder();
 
         message.append("From: ").append(from).append("\r\n");
-        appendRecipients(message, "To", request.to());
+        message.append("To: ").append(to.to()).append("\r\n");
+
         appendRecipients(message, "Cc", request.cc());
         appendRecipients(message, "Bcc", request.bcc());
+
         message.append("Subject: ").append(encodedSubject(request.subject())).append("\r\n");
         message.append("MIME-Version: 1.0\r\n");
 

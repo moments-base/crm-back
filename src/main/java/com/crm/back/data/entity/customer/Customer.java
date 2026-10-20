@@ -51,7 +51,7 @@ public class Customer extends BaseEntity {
     @JoinColumn(name = "team_id", nullable = false, comment = "소속 팀 식별자")
     private Team team;
 
-    @Column(nullable = false, comment = "고객 이름")
+    @Column(comment = "고객 이름")
     private String name;
     @Column(comment = "고객 소속")
     private String affiliation;
@@ -72,10 +72,19 @@ public class Customer extends BaseEntity {
     }
 
     public void promoteToPotential(String name) {
-        if (name != null && !name.isBlank()) {
+        if ((this.name == null || this.name.isBlank())
+                && name != null
+                && !name.isBlank()) {
             this.name = name.trim();
         }
-        this.funnelStatus = CustomerFunnelStatus.POTENTIAL;
+        updateFunnelStatus(CustomerFunnelStatus.POTENTIAL);
+    }
+
+    public void updateFunnelStatus(CustomerFunnelStatus funnelStatus) {
+        if (funnelStatus == null) {
+            throw new IllegalArgumentException("Customer funnel status is required.");
+        }
+        this.funnelStatus = funnelStatus;
     }
 
     @Builder.Default

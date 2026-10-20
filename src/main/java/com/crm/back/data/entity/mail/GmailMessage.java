@@ -47,6 +47,10 @@ public class GmailMessage extends BaseEntity {
     @JoinColumn(name = "team_member_id", nullable = false)
     private TeamMember teamMember;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "bulk_message_id")
+    private GmailBulkMessage bulkMessage;
+
     @Column(name = "google_message_id", nullable = false, length = 255)
     private String gmailMessageId;
 

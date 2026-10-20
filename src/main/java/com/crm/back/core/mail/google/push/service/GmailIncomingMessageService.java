@@ -9,10 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.crm.back.core.mail.google.push.service.client.GmailMessageClient.ReceivedMessage;
+import com.crm.back.core.mail.google.send.service.CustomerReplyPromotionService;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.entity.team.TeamMember;
-import com.crm.back.data.repository.customer.CustomerRepository;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -28,11 +28,15 @@ public class GmailIncomingMessageService {
     );
 
     private final GmailMessageRepository messageRepository;
-    private final CustomerRepository customerRepository;
+    private final CustomerReplyPromotionService customerReplyPromotionService;
 
     @Transactional
     public boolean save(TeamMember teamMember, ReceivedMessage message) {
         UUID teamMemberId = teamMember.getId();
+        GmailMessage threadRoot = findThreadRoot(teamMemberId, message.threadId());
+        String senderEmail = senderEmail(message.from());
+        promoteCustomerForReply(teamMember, threadRoot, senderEmail, senderName(message.from()));
+
         if (messageRepository.findByTeamMemberIdAndGmailMessageIdAndDeletedFalse(
                 teamMemberId,
                 message.messageId()
@@ -40,12 +44,10 @@ public class GmailIncomingMessageService {
             return false;
         }
 
-        GmailMessage threadRoot = findThreadRoot(teamMemberId, message.threadId());
         Integer replyOrder = threadRoot == null
                 ? null
                 : nextReplyOrder(teamMemberId, message.threadId());
 
-        String senderEmail = senderEmail(message.from());
         messageRepository.save(GmailMessage.builder()
                 .id(UUID.randomUUID())
                 .team(teamMember.getTeam())
@@ -66,7 +68,6 @@ public class GmailIncomingMessageService {
                 .inReplyToHeader(message.inReplyToHeader())
                 .sentAt(message.sentAt())
                 .build());
-        promoteCustomerForReply(teamMember, threadRoot, senderEmail, senderName(message.from()));
         return true;
     }
 
@@ -82,12 +83,11 @@ public class GmailIncomingMessageService {
             return;
         }
 
-        customerRepository
-                .findFirstByTeamIdAndEmailIgnoreCaseOrderByCreatedAtAsc(
-                        teamMember.getTeam().getId(),
-                        senderEmail
-                )
-                .ifPresent(customer -> customer.promoteToPotential(senderName));
+        customerReplyPromotionService.promote(
+                teamMember.getTeam(),
+                senderEmail,
+                senderName
+        );
     }
 
     private GmailMessage findThreadRoot(UUID teamMemberId, String threadId) {

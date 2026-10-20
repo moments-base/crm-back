@@ -63,6 +63,7 @@ public class GmailReplyService {
     private final GmailThreadClient threadClient;
     private final GmailSendClient sendClient;
     private final GmailMimeMessageFactory mimeMessageFactory;
+    private final CustomerReplyPromotionService customerReplyPromotionService;
 
     @Transactional
     public GmailConversationResponse getConversation(UUID teamId, UUID memberId, UUID messageId) {
@@ -89,7 +90,7 @@ public class GmailReplyService {
     }
 
     @Transactional
-    public GmailReplySendResponse sendReply(
+    public List<GmailReplySendResponse> sendReply(
             UUID teamId,
             UUID memberId,
             UUID messageId,
@@ -115,37 +116,43 @@ public class GmailReplyService {
         String subject = replySubject(target == null
                 ? sentMessage.getSubject()
                 : header(target.payload(), "Subject"));
-        String rawMessage = mimeMessageFactory.createReply(
-                credential.email(),
-                recipients.to(),
-                recipients.cc(),
-                subject,
-                request.body(),
-                request.html(),
-                targetMessageId,
-                appendReference(references, targetMessageId)
-        );
-        SentMessage sent = sendClient.sendMessage(
-                credential.accessToken(),
-                rawMessage,
-                sentMessage.getThreadId()
-        );
-        recordOutgoingReply(
-                sentMessage,
-                credential.email(),
-                sent,
-                recipients,
-                subject,
-                request,
-                targetMessageId
-        );
+        Set<String> individualRecipients = new LinkedHashSet<>(recipients.to());
+        individualRecipients.addAll(recipients.cc());
 
-        return GmailReplySendResponse.builder()
-                .messageId(messageId)
-                .googleMessageId(sent.id())
-                .threadId(sent.threadId() == null ? sentMessage.getThreadId() : sent.threadId())
-                .labelIds(sent.labelIds())
-                .build();
+        List<GmailReplySendResponse> responses = new ArrayList<>();
+        for (String recipient : individualRecipients) {
+            String rawMessage = mimeMessageFactory.createReply(
+                    credential.email(),
+                    recipient,
+                    subject,
+                    request.body(),
+                    request.html(),
+                    targetMessageId,
+                    appendReference(references, targetMessageId)
+            );
+            SentMessage sent = sendClient.sendMessage(
+                    credential.accessToken(),
+                    rawMessage,
+                    sentMessage.getThreadId()
+            );
+            recordOutgoingReply(
+                    sentMessage,
+                    credential.email(),
+                    sent,
+                    new ReplyRecipients(List.of(recipient), List.of()),
+                    subject,
+                    request,
+                    targetMessageId
+            );
+            responses.add(GmailReplySendResponse.builder()
+                    .messageId(messageId)
+                    .recipientEmail(recipient)
+                    .googleMessageId(sent.id())
+                    .threadId(sent.threadId() == null ? sentMessage.getThreadId() : sent.threadId())
+                    .labelIds(sent.labelIds())
+                    .build());
+        }
+        return List.copyOf(responses);
     }
 
     private void synchronizeThread(
@@ -181,6 +188,13 @@ public class GmailReplyService {
                 connectedEmail,
                 rootMessage.getSenderEmail()
         ) ? GmailMessageDirection.OUTGOING : GmailMessageDirection.INCOMING;
+        if (direction == GmailMessageDirection.INCOMING) {
+            customerReplyPromotionService.promote(
+                    rootMessage.getTeam(),
+                    senderEmail(from),
+                    senderName(from)
+            );
+        }
         DecodedBody decodedBody = decodeBody(message.payload());
         String messageIdHeader = header(message.payload(), "Message-ID");
         String inReplyToHeader = header(message.payload(), "In-Reply-To");
@@ -516,6 +530,24 @@ public class GmailReplyService {
     private String senderEmail(String fromHeader) {
         List<String> addresses = emailAddresses(fromHeader);
         return addresses.isEmpty() ? fromHeader : addresses.getFirst();
+    }
+
+    private String senderName(String fromHeader) {
+        if (fromHeader == null || fromHeader.isBlank()) {
+            return null;
+        }
+        Matcher matcher = EMAIL_ADDRESS.matcher(fromHeader);
+        if (!matcher.find()) {
+            return null;
+        }
+        String name = fromHeader.substring(0, matcher.start()).trim();
+        if (name.endsWith("<")) {
+            name = name.substring(0, name.length() - 1).trim();
+        }
+        if (name.length() >= 2 && name.startsWith("\"") && name.endsWith("\"")) {
+            name = name.substring(1, name.length() - 1).trim();
+        }
+        return name.isBlank() ? null : name;
     }
 
     private List<String> emailAddresses(String value) {

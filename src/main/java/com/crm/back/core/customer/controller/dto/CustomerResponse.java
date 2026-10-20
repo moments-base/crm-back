@@ -109,4 +109,20 @@ public class CustomerResponse {
         }
     }
 
+    @Builder
+    @Schema(description = "고객 퍼널 단계 응답 DTO")
+    public record CustomerFunnelResponse(
+            @Schema(description = "고객 ID") UUID customerId,
+            @Schema(description = "고객 이름") String name,
+            @Schema(description = "현재 고객 퍼널 단계") CustomerFunnelStatus funnelStatus) {
+
+        public static CustomerFunnelResponse from(Customer customer) {
+            return CustomerFunnelResponse.builder()
+                    .customerId(customer.getId())
+                    .name(customer.getName())
+                    .funnelStatus(customer.getFunnelStatus())
+                    .build();
+        }
+    }
+
 }

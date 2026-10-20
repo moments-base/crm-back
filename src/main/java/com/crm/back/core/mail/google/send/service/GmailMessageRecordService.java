@@ -3,7 +3,9 @@ package com.crm.back.core.mail.google.send.service;
 import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
 import com.crm.back.core.mail.google.send.controller.dto.GmailMessageListResponse;
 import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
+import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest.GmailSendTo;
 import com.crm.back.data.entity.mail.GmailMessage;
+import com.crm.back.data.entity.mail.GmailBulkMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
@@ -30,6 +32,8 @@ public class GmailMessageRecordService {
             TeamMember teamMember,
             String senderEmail,
             GmailSendRequest request,
+            GmailSendTo recipient,
+            GmailBulkMessage bulkMessage,
             String googleMessageId,
             String threadId
     ) {
@@ -37,10 +41,11 @@ public class GmailMessageRecordService {
                 .id(messageId)
                 .team(teamMember.getTeam())
                 .teamMember(teamMember)
+                .bulkMessage(bulkMessage)
                 .gmailMessageId(googleMessageId)
                 .threadId(threadId)
                 .senderEmail(senderEmail)
-                .toRecipients(serializeRecipients(request.to()))
+                .toRecipients(recipient.to())
                 .ccRecipients(serializeRecipients(request.cc()))
                 .bccRecipients(serializeRecipients(request.bcc()))
                 .subject(request.subject())
