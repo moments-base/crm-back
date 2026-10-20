@@ -1,13 +1,12 @@
 package com.crm.back.core.mail.google.auth.config;
 
-import java.time.Duration;
-import java.util.Arrays;
-import java.util.List;
-
+import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import lombok.Getter;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 
 @Getter
 @Component
@@ -28,7 +27,7 @@ public class GmailOAuthProperties {
     public GmailOAuthProperties(
             @Value("${GMAIL_OAUTH_CLIENT_ID:${oauth2.google.client-id:}}") String clientId,
             @Value("${GMAIL_OAUTH_CLIENT_SECRET:${oauth2.google.client-secret:}}") String clientSecret,
-            @Value("${GMAIL_OAUTH_REDIRECT_URI:http://localhost:3000/dashboard/customer/mail/google/callback}") String redirectUri,
+            @Value("${GMAIL_OAUTH_REDIRECT_URI:http://momentsbase.com/dashboard/customer/mail/google/callback}") String redirectUri,
             @Value("${GMAIL_TOKEN_ENCRYPTION_KEY:${jwt.secret:}}") String tokenEncryptionKey,
             @Value("${GMAIL_OAUTH_SCOPES:openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/gmail.send,https://www.googleapis.com/auth/gmail.readonly}") String scopes,
             @Value("${GMAIL_OAUTH_STATE_TTL_SECONDS:600}") long stateTtlSeconds
