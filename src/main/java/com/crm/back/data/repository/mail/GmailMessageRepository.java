@@ -28,8 +28,8 @@ public interface GmailMessageRepository extends JpaRepository<GmailMessage, UUID
         Long getRepliedCount();
     }
 
-    interface GmailWeeklyPerformanceCount {
-        LocalDate getWeekStart();
+    interface GmailDailyPerformanceCount {
+        LocalDate getDate();
         Long getTotalSentCount();
         Long getOpenedCount();
         Long getRepliedCount();
@@ -71,8 +71,7 @@ public interface GmailMessageRepository extends JpaRepository<GmailMessage, UUID
     );
 
     @Query(value = """
-            SELECT CAST(date_trunc('week', COALESCE(message.sent_at, message.created_at)) AS date)
-                       AS "weekStart",
+            SELECT CAST(COALESCE(message.sent_at, message.created_at) AS date) AS "date",
                    COUNT(DISTINCT message.id) AS "totalSentCount",
                    COUNT(DISTINCT CASE
                        WHEN opened.message_id IS NOT NULL THEN message.id
@@ -93,10 +92,10 @@ public interface GmailMessageRepository extends JpaRepository<GmailMessage, UUID
               AND message.deleted = FALSE
               AND COALESCE(message.sent_at, message.created_at) >= :from
               AND COALESCE(message.sent_at, message.created_at) < :to
-            GROUP BY date_trunc('week', COALESCE(message.sent_at, message.created_at))
-            ORDER BY date_trunc('week', COALESCE(message.sent_at, message.created_at))
+            GROUP BY CAST(COALESCE(message.sent_at, message.created_at) AS date)
+            ORDER BY CAST(COALESCE(message.sent_at, message.created_at) AS date)
             """, nativeQuery = true)
-    List<GmailWeeklyPerformanceCount> findWeeklyPerformanceCounts(
+    List<GmailDailyPerformanceCount> findDailyPerformanceCounts(
             @Param("teamMemberId") UUID teamMemberId,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to

@@ -44,7 +44,7 @@ public class GmailManageService {
     ) {
         TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
         Period period = periodOf(numberOfDays);
-        var counts = messageRepository.findWeeklyPerformanceCounts(
+        var counts = messageRepository.findDailyPerformanceCounts(
                 teamMember.getId(),
                 period.from(),
                 period.to()

@@ -6,18 +6,17 @@ import java.util.List;
 import lombok.Builder;
 
 @Builder
-public record ManageWeeklyPerformanceResponse(
+public record ManageDailyPerformanceResponse(
         String timezone,
         String cohortType,
         LocalDate from,
         LocalDate to,
-        List<Week> weeks
+        List<Day> days
 ) {
 
     @Builder
-    public record Week(
-            LocalDate weekStart,
-            LocalDate weekEnd,
+    public record Day(
+            LocalDate date,
             long totalSentCount,
             long openedCount,
             long repliedCount,

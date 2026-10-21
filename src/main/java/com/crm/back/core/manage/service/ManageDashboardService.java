@@ -1,11 +1,8 @@
 package com.crm.back.core.manage.service;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.temporal.TemporalAdjusters;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -18,13 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
 import com.crm.back.core.manage.controller.dto.GmailPendingReplyResponse;
 import com.crm.back.core.manage.controller.dto.ManageHomeResponse;
-import com.crm.back.core.manage.controller.dto.ManageWeeklyPerformanceResponse;
-import com.crm.back.core.manage.controller.dto.ManageWeeklyPerformanceResponse.Week;
+import com.crm.back.core.manage.controller.dto.ManageDailyPerformanceResponse;
+import com.crm.back.core.manage.controller.dto.ManageDailyPerformanceResponse.Day;
 import com.crm.back.data.entity.customer.CustomerFunnelStatus;
 import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.customer.CustomerRepository;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
-import com.crm.back.data.repository.mail.GmailMessageRepository.GmailWeeklyPerformanceCount;
+import com.crm.back.data.repository.mail.GmailMessageRepository.GmailDailyPerformanceCount;
 
 import lombok.RequiredArgsConstructor;
 
@@ -67,7 +64,7 @@ public class ManageDashboardService {
                 .build();
     }
 
-    public ManageWeeklyPerformanceResponse getWeeklyPerformance(
+    public ManageDailyPerformanceResponse getDailyPerformance(
             UUID teamId,
             UUID memberId,
             int numberOfDays
@@ -79,58 +76,36 @@ public class ManageDashboardService {
         TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
         LocalDate today = LocalDate.now(KOREA_ZONE);
         LocalDate rangeStart = today.minusDays(numberOfDays - 1L);
-        LocalDate firstWeekStart = rangeStart
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        LocalDate currentWeekStart = today
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDateTime from = rangeStart.atStartOfDay();
         LocalDateTime to = today.plusDays(1).atStartOfDay();
-        Map<LocalDate, GmailWeeklyPerformanceCount> countsByWeek = messageRepository
-                .findWeeklyPerformanceCounts(teamMember.getId(), from, to)
+        Map<LocalDate, GmailDailyPerformanceCount> countsByDate = messageRepository
+                .findDailyPerformanceCounts(teamMember.getId(), from, to)
                 .stream()
                 .collect(Collectors.toMap(
-                        GmailWeeklyPerformanceCount::getWeekStart,
+                        GmailDailyPerformanceCount::getDate,
                         Function.identity()
                 ));
 
-        int weekCount = Math.toIntExact(
-                ChronoUnit.WEEKS.between(firstWeekStart, currentWeekStart) + 1L
-        );
-        List<Week> weeks = java.util.stream.IntStream.range(0, weekCount)
-                .mapToObj(index -> firstWeekStart.plusWeeks(index))
-                .map(weekStart -> toWeek(
-                        weekStart,
-                        rangeStart,
-                        today,
-                        countsByWeek.get(weekStart)
-                ))
+        List<Day> days = java.util.stream.IntStream.range(0, numberOfDays)
+                .mapToObj(rangeStart::plusDays)
+                .map(date -> toDay(date, countsByDate.get(date)))
                 .toList();
 
-        return ManageWeeklyPerformanceResponse.builder()
+        return ManageDailyPerformanceResponse.builder()
                 .timezone(KOREA_ZONE.getId())
-                .cohortType("SENT_WEEK")
+                .cohortType("SENT_DAY")
                 .from(rangeStart)
                 .to(today)
-                .weeks(weeks)
+                .days(days)
                 .build();
     }
 
-    private Week toWeek(
-            LocalDate bucketWeekStart,
-            LocalDate rangeStart,
-            LocalDate rangeEnd,
-            GmailWeeklyPerformanceCount count
-    ) {
+    private Day toDay(LocalDate date, GmailDailyPerformanceCount count) {
         long total = count == null ? 0L : count.getTotalSentCount();
         long opened = count == null ? 0L : count.getOpenedCount();
         long replied = count == null ? 0L : count.getRepliedCount();
-        return Week.builder()
-                .weekStart(bucketWeekStart.isBefore(rangeStart)
-                        ? rangeStart
-                        : bucketWeekStart)
-                .weekEnd(bucketWeekStart.plusDays(6).isAfter(rangeEnd)
-                        ? rangeEnd
-                        : bucketWeekStart.plusDays(6))
+        return Day.builder()
+                .date(date)
                 .totalSentCount(total)
                 .openedCount(opened)
                 .repliedCount(replied)
