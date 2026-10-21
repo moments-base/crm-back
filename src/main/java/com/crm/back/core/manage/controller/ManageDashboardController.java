@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.crm.back.core.manage.controller.dto.ManageHomeResponse;
-import com.crm.back.core.manage.controller.dto.ManageWeeklyPerformanceResponse;
+import com.crm.back.core.manage.controller.dto.ManageDailyPerformanceResponse;
 import com.crm.back.core.manage.service.ManageDashboardService;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;
@@ -35,15 +35,15 @@ public class ManageDashboardController {
         return ResponseEntity.ok(manageDashboardService.getHome(teamId, member.id()));
     }
 
-    @Operation(summary = "주간 이메일 성과 조회")
-    @GetMapping("/weekly-performance")
-    public ResponseEntity<ManageWeeklyPerformanceResponse> getWeeklyPerformance(
+    @Operation(summary = "일별 이메일 성과 조회")
+    @GetMapping("/daily-performance")
+    public ResponseEntity<ManageDailyPerformanceResponse> getDailyPerformance(
             @AuthMember AuthMemberData member,
             @RequestParam("teamId") UUID teamId,
             @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         return ResponseEntity.ok(
-                manageDashboardService.getWeeklyPerformance(teamId, member.id(), days)
+                manageDashboardService.getDailyPerformance(teamId, member.id(), days)
         );
     }
 }
