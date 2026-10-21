@@ -2,18 +2,15 @@ package com.crm.back.core.mail.google.send.config;
 
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@Component
+@ConfigurationProperties(prefix = "gmail.read-receipt")
 public class GmailReadReceiptProperties {
 
     private final String baseUrl;
 
-    public GmailReadReceiptProperties(
-            @Value("${MAIL_PUBLIC_BASE_URL:https://genesis-agency-climb-todd.trycloudflare.com}") String baseUrl
-    ) {
-        this.baseUrl = stripTrailingSlash(baseUrl);
+    public GmailReadReceiptProperties(String publicBaseUrl) {
+        this.baseUrl = stripTrailingSlash(publicBaseUrl);
     }
 
     public String readReceiptUrl(UUID messageId) {

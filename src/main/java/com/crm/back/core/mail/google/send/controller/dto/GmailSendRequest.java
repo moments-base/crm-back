@@ -9,6 +9,7 @@ import java.util.List;
 @Builder
 public record GmailSendRequest(
         @NotEmpty(message = "받는 사람(to)은 한 명 이상 필요합니다.")
+        @Size(max = 30, message = "한 번에 최대 30명에게만 메일을 보낼 수 있습니다.")
         List<@NotNull @Valid GmailSendTo> to,
         List<@NotBlank @Email String> cc,
         List<@NotBlank @Email String> bcc,

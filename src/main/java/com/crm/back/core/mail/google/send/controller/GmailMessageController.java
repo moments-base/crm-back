@@ -47,11 +47,13 @@ public class GmailMessageController {
     @GetMapping
     public ResponseEntity<List<GmailMessageListResponse>> getSentMessages(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") UUID teamId,
+            @RequestParam(name = "weeks", defaultValue = "4") int weeks
     ) {
         var result = gmailMessageRecordService.getSentMessages(
                 teamId,
-                member.id()
+                member.id(),
+                weeks
         );
         return ResponseEntity.ok(result);
     }

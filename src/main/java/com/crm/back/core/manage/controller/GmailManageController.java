@@ -32,10 +32,11 @@ public class GmailManageController {
     @GetMapping("/summary")
     public ResponseEntity<GmailManageSummaryResponse> getSummary(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") UUID teamId,
+            @RequestParam(name = "weeks", defaultValue = "4") int weeks
     ) {
         return ResponseEntity.ok(
-                gmailManageService.getSummary(teamId, member.id())
+                gmailManageService.getSummary(teamId, member.id(), weeks)
         );
     }
 
@@ -43,10 +44,11 @@ public class GmailManageController {
     @GetMapping("/bulk-performance")
     public ResponseEntity<List<GmailBulkPerformanceResponse>> getBulkPerformance(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") UUID teamId,
+            @RequestParam(name = "weeks", defaultValue = "4") int weeks
     ) {
         return ResponseEntity.ok(
-                gmailManageService.getBulkPerformance(teamId, member.id())
+                gmailManageService.getBulkPerformance(teamId, member.id(), weeks)
         );
     }
 
