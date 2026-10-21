@@ -40,10 +40,10 @@ public class ManageDashboardController {
     public ResponseEntity<ManageWeeklyPerformanceResponse> getWeeklyPerformance(
             @AuthMember AuthMemberData member,
             @RequestParam("teamId") UUID teamId,
-            @RequestParam(name = "weeks", defaultValue = "4") int weeks
+            @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         return ResponseEntity.ok(
-                manageDashboardService.getWeeklyPerformance(teamId, member.id(), weeks)
+                manageDashboardService.getWeeklyPerformance(teamId, member.id(), days)
         );
     }
 }

@@ -48,12 +48,12 @@ public class GmailMessageController {
     public ResponseEntity<List<GmailMessageListResponse>> getSentMessages(
             @AuthMember AuthMemberData member,
             @RequestParam("teamId") UUID teamId,
-            @RequestParam(name = "weeks", defaultValue = "4") int weeks
+            @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         var result = gmailMessageRecordService.getSentMessages(
                 teamId,
                 member.id(),
-                weeks
+                days
         );
         return ResponseEntity.ok(result);
     }

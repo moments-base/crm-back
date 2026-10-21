@@ -33,10 +33,10 @@ public class GmailManageController {
     public ResponseEntity<GmailManageSummaryResponse> getSummary(
             @AuthMember AuthMemberData member,
             @RequestParam("teamId") UUID teamId,
-            @RequestParam(name = "weeks", defaultValue = "4") int weeks
+            @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         return ResponseEntity.ok(
-                gmailManageService.getSummary(teamId, member.id(), weeks)
+                gmailManageService.getSummary(teamId, member.id(), days)
         );
     }
 
@@ -45,10 +45,10 @@ public class GmailManageController {
     public ResponseEntity<List<GmailBulkPerformanceResponse>> getBulkPerformance(
             @AuthMember AuthMemberData member,
             @RequestParam("teamId") UUID teamId,
-            @RequestParam(name = "weeks", defaultValue = "4") int weeks
+            @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         return ResponseEntity.ok(
-                gmailManageService.getBulkPerformance(teamId, member.id(), weeks)
+                gmailManageService.getBulkPerformance(teamId, member.id(), days)
         );
     }
 
