@@ -1,10 +1,8 @@
 package com.crm.back.core.manage.service;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -42,10 +40,10 @@ public class GmailManageService {
     public GmailManageSummaryResponse getSummary(
             UUID teamId,
             UUID memberId,
-            int numberOfWeeks
+            int numberOfDays
     ) {
         TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
-        Period period = periodOf(numberOfWeeks);
+        Period period = periodOf(numberOfDays);
         var counts = messageRepository.findWeeklyPerformanceCounts(
                 teamMember.getId(),
                 period.from(),
@@ -68,10 +66,10 @@ public class GmailManageService {
     public List<GmailBulkPerformanceResponse> getBulkPerformance(
             UUID teamId,
             UUID memberId,
-            int numberOfWeeks
+            int numberOfDays
     ) {
         TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
-        Period period = periodOf(numberOfWeeks);
+        Period period = periodOf(numberOfDays);
         List<GmailBulkPerformanceResponse> sorted = messageRepository
                 .findBulkPerformanceCounts(
                         teamMember.getId(),
@@ -155,16 +153,15 @@ public class GmailManageService {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private Period periodOf(int numberOfWeeks) {
-        if (numberOfWeeks < 1 || numberOfWeeks > 12) {
-            throw new IllegalArgumentException("조회 주차는 1주 이상 12주 이하여야 합니다.");
+    private Period periodOf(int numberOfDays) {
+        if (numberOfDays < 1 || numberOfDays > 365) {
+            throw new IllegalArgumentException("조회 기간은 1일 이상 365일 이하여야 합니다.");
         }
 
-        LocalDate currentWeekStart = LocalDate.now(KOREA_ZONE)
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate today = LocalDate.now(KOREA_ZONE);
         return new Period(
-                currentWeekStart.minusWeeks(numberOfWeeks - 1L).atStartOfDay(),
-                currentWeekStart.plusWeeks(1).atStartOfDay()
+                today.minusDays(numberOfDays - 1L).atStartOfDay(),
+                today.plusDays(1).atStartOfDay()
         );
     }
 

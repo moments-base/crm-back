@@ -13,11 +13,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -71,19 +69,16 @@ public class GmailMessageRecordService {
     public List<GmailMessageListResponse> getSentMessages(
             UUID teamId,
             UUID memberId,
-            int numberOfWeeks
+            int numberOfDays
     ) {
-        if (numberOfWeeks < 1 || numberOfWeeks > 12) {
-            throw new IllegalArgumentException("조회 주차는 1주 이상 12주 이하여야 합니다.");
+        if (numberOfDays < 1 || numberOfDays > 365) {
+            throw new IllegalArgumentException("조회 기간은 1일 이상 365일 이하여야 합니다.");
         }
 
         UUID teamMemberId = teamMemberService.getTeamMember(teamId, memberId).getId();
-        LocalDate currentWeekStart = LocalDate.now(KOREA_ZONE)
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        LocalDateTime from = currentWeekStart
-                .minusWeeks(numberOfWeeks - 1L)
-                .atStartOfDay();
-        LocalDateTime to = currentWeekStart.plusWeeks(1).atStartOfDay();
+        LocalDate today = LocalDate.now(KOREA_ZONE);
+        LocalDateTime from = today.minusDays(numberOfDays - 1L).atStartOfDay();
+        LocalDateTime to = today.plusDays(1).atStartOfDay();
         List<GmailMessage> messages = messageRepository
                 .findSentRootMessagesInPeriod(teamMemberId, from, to);
         Set<UUID> repliedMessageIds = Set.copyOf(

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -69,18 +70,21 @@ public class ManageDashboardService {
     public ManageWeeklyPerformanceResponse getWeeklyPerformance(
             UUID teamId,
             UUID memberId,
-            int numberOfWeeks
+            int numberOfDays
     ) {
-        if (numberOfWeeks < 1 || numberOfWeeks > 12) {
-            throw new IllegalArgumentException("조회 주차는 1주 이상 12주 이하여야 합니다.");
+        if (numberOfDays < 1 || numberOfDays > 365) {
+            throw new IllegalArgumentException("조회 기간은 1일 이상 365일 이하여야 합니다.");
         }
 
         TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
-        LocalDate currentWeekStart = LocalDate.now(KOREA_ZONE)
+        LocalDate today = LocalDate.now(KOREA_ZONE);
+        LocalDate rangeStart = today.minusDays(numberOfDays - 1L);
+        LocalDate firstWeekStart = rangeStart
                 .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        LocalDate firstWeekStart = currentWeekStart.minusWeeks(numberOfWeeks - 1L);
-        LocalDateTime from = firstWeekStart.atStartOfDay();
-        LocalDateTime to = currentWeekStart.plusWeeks(1).atStartOfDay();
+        LocalDate currentWeekStart = today
+                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDateTime from = rangeStart.atStartOfDay();
+        LocalDateTime to = today.plusDays(1).atStartOfDay();
         Map<LocalDate, GmailWeeklyPerformanceCount> countsByWeek = messageRepository
                 .findWeeklyPerformanceCounts(teamMember.getId(), from, to)
                 .stream()
@@ -89,27 +93,44 @@ public class ManageDashboardService {
                         Function.identity()
                 ));
 
-        List<Week> weeks = java.util.stream.IntStream.range(0, numberOfWeeks)
+        int weekCount = Math.toIntExact(
+                ChronoUnit.WEEKS.between(firstWeekStart, currentWeekStart) + 1L
+        );
+        List<Week> weeks = java.util.stream.IntStream.range(0, weekCount)
                 .mapToObj(index -> firstWeekStart.plusWeeks(index))
-                .map(weekStart -> toWeek(weekStart, countsByWeek.get(weekStart)))
+                .map(weekStart -> toWeek(
+                        weekStart,
+                        rangeStart,
+                        today,
+                        countsByWeek.get(weekStart)
+                ))
                 .toList();
 
         return ManageWeeklyPerformanceResponse.builder()
                 .timezone(KOREA_ZONE.getId())
                 .cohortType("SENT_WEEK")
-                .from(firstWeekStart)
-                .to(currentWeekStart.plusDays(6))
+                .from(rangeStart)
+                .to(today)
                 .weeks(weeks)
                 .build();
     }
 
-    private Week toWeek(LocalDate weekStart, GmailWeeklyPerformanceCount count) {
+    private Week toWeek(
+            LocalDate bucketWeekStart,
+            LocalDate rangeStart,
+            LocalDate rangeEnd,
+            GmailWeeklyPerformanceCount count
+    ) {
         long total = count == null ? 0L : count.getTotalSentCount();
         long opened = count == null ? 0L : count.getOpenedCount();
         long replied = count == null ? 0L : count.getRepliedCount();
         return Week.builder()
-                .weekStart(weekStart)
-                .weekEnd(weekStart.plusDays(6))
+                .weekStart(bucketWeekStart.isBefore(rangeStart)
+                        ? rangeStart
+                        : bucketWeekStart)
+                .weekEnd(bucketWeekStart.plusDays(6).isAfter(rangeEnd)
+                        ? rangeEnd
+                        : bucketWeekStart.plusDays(6))
                 .totalSentCount(total)
                 .openedCount(opened)
                 .repliedCount(replied)
