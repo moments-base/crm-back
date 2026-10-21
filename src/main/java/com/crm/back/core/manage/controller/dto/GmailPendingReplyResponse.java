@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.crm.back.data.entity.mail.GmailMessage;
+import com.crm.back.data.entity.customer.Customer;
 
 import lombok.Builder;
 
@@ -12,6 +13,9 @@ import lombok.Builder;
 public record GmailPendingReplyResponse(
         UUID messageId,
         UUID threadRootMessageId,
+        UUID customerId,
+        String customerName,
+        String customerAffiliation,
         String googleMessageId,
         String threadId,
         String senderEmail,
@@ -24,9 +28,19 @@ public record GmailPendingReplyResponse(
 ) {
 
     public static GmailPendingReplyResponse from(GmailMessage message) {
+        return from(message, null);
+    }
+
+    public static GmailPendingReplyResponse from(
+            GmailMessage message,
+            Customer customer
+    ) {
         return GmailPendingReplyResponse.builder()
                 .messageId(message.getId())
                 .threadRootMessageId(message.getThreadRoot().getId())
+                .customerId(customer == null ? null : customer.getId())
+                .customerName(customer == null ? null : customer.getName())
+                .customerAffiliation(customer == null ? null : customer.getAffiliation())
                 .googleMessageId(message.getGmailMessageId())
                 .threadId(message.getThreadId())
                 .senderEmail(message.getSenderEmail())

@@ -13,7 +13,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +26,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class GmailMessageRecordService {
+
+    private static final ZoneId KOREA_ZONE = ZoneId.of("Asia/Seoul");
 
     private final GmailMessageRepository messageRepository;
     private final GmailTeamMemberService teamMemberService;
@@ -62,12 +68,24 @@ public class GmailMessageRecordService {
                 .ifPresent(message -> message.markOpened(LocalDateTime.now()));
     }
 
-    public List<GmailMessageListResponse> getSentMessages(UUID teamId, UUID memberId) {
+    public List<GmailMessageListResponse> getSentMessages(
+            UUID teamId,
+            UUID memberId,
+            int numberOfWeeks
+    ) {
+        if (numberOfWeeks < 1 || numberOfWeeks > 12) {
+            throw new IllegalArgumentException("조회 주차는 1주 이상 12주 이하여야 합니다.");
+        }
+
         UUID teamMemberId = teamMemberService.getTeamMember(teamId, memberId).getId();
+        LocalDate currentWeekStart = LocalDate.now(KOREA_ZONE)
+                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDateTime from = currentWeekStart
+                .minusWeeks(numberOfWeeks - 1L)
+                .atStartOfDay();
+        LocalDateTime to = currentWeekStart.plusWeeks(1).atStartOfDay();
         List<GmailMessage> messages = messageRepository
-                .findAllByTeamMemberIdAndThreadRootIsNullAndDeletedFalseOrderByCreatedAtDesc(
-                        teamMemberId
-                );
+                .findSentRootMessagesInPeriod(teamMemberId, from, to);
         Set<UUID> repliedMessageIds = Set.copyOf(
                 messageRepository.findThreadRootIdsWithIncomingReply(teamMemberId)
         );

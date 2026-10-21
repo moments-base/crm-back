@@ -64,6 +64,7 @@ public class GmailReplyService {
     private final GmailSendClient sendClient;
     private final GmailMimeMessageFactory mimeMessageFactory;
     private final CustomerReplyPromotionService customerReplyPromotionService;
+    private final GmailDailySendLimitService dailySendLimitService;
 
     @Transactional
     public GmailConversationResponse getConversation(UUID teamId, UUID memberId, UUID messageId) {
@@ -118,6 +119,7 @@ public class GmailReplyService {
                 : header(target.payload(), "Subject"));
         Set<String> individualRecipients = new LinkedHashSet<>(recipients.to());
         individualRecipients.addAll(recipients.cc());
+        dailySendLimitService.validate(teamMember.getId(), individualRecipients.size());
 
         List<GmailReplySendResponse> responses = new ArrayList<>();
         for (String recipient : individualRecipients) {

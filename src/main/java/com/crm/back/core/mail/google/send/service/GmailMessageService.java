@@ -37,6 +37,7 @@ public class GmailMessageService {
     private final GmailReadReceiptProperties readReceiptProperties;
     private final GmailMessageRecordService messageRecordService;
     private final GmailMimeMessageFactory mimeMessageFactory;
+    private final GmailDailySendLimitService dailySendLimitService;
 
     private void saveCustomer(
             Team team,
@@ -64,6 +65,7 @@ public class GmailMessageService {
 
     public GmailSendResponse send(UUID teamId, UUID memberId, GmailSendRequest dto) {
         TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
+        dailySendLimitService.validate(teamMember.getId(), dto.to().size());
         AccessCredential credential = accessTokenService.getValidCredential(teamMember.getId());
         GmailBulkMessage bulkMessage = createBulkMessage(teamMember, dto);
         List<GmailSendResponse.Message> sentMessages = new ArrayList<>();

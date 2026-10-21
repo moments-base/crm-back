@@ -1,15 +1,11 @@
 package com.crm.back.core.mail.google.auth.config;
 
-import lombok.Getter;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.List;
 
-@Getter
-@Component
+@ConfigurationProperties(prefix = "gmail.oauth")
 public class GmailOAuthProperties {
 
     private final String clientId;
@@ -25,23 +21,49 @@ public class GmailOAuthProperties {
     private final Duration stateTtl;
 
     public GmailOAuthProperties(
-            @Value("${GMAIL_OAUTH_CLIENT_ID:${oauth2.google.client-id:}}") String clientId,
-            @Value("${GMAIL_OAUTH_CLIENT_SECRET:${oauth2.google.client-secret:}}") String clientSecret,
-            @Value("${GMAIL_OAUTH_REDIRECT_URI:https://momentsbase.com/dashboard/customer/mail/google/callback}") String redirectUri,
-            @Value("${GMAIL_TOKEN_ENCRYPTION_KEY:${jwt.secret:}}") String tokenEncryptionKey,
-            @Value("${GMAIL_OAUTH_SCOPES:openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/gmail.send,https://www.googleapis.com/auth/gmail.readonly}") String scopes,
-            @Value("${GMAIL_OAUTH_STATE_TTL_SECONDS:600}") long stateTtlSeconds
+            String clientId,
+            String clientSecret,
+            String redirectUri,
+            String tokenEncryptionKey,
+            List<String> scopes,
+            Duration stateTtl
     ) {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.redirectUri = redirectUri;
         this.tokenEncryptionKey = tokenEncryptionKey;
-        this.scopes = Arrays.stream(scopes.split(","))
-                .map(String::trim)
-                .filter(scope -> !scope.isBlank())
-                .distinct()
-                .toList();
-        this.stateTtl = Duration.ofSeconds(stateTtlSeconds);
+        this.scopes = scopes == null
+                ? List.of()
+                : scopes.stream()
+                        .map(String::trim)
+                        .filter(scope -> !scope.isBlank())
+                        .distinct()
+                        .toList();
+        this.stateTtl = stateTtl;
+    }
+
+    public String getClientId() {
+        return clientId;
+    }
+
+    public String getClientSecret() {
+        return clientSecret;
+    }
+
+    public String getRedirectUri() {
+        return redirectUri;
+    }
+
+    public String getTokenEncryptionKey() {
+        return tokenEncryptionKey;
+    }
+
+    public List<String> getScopes() {
+        return scopes;
+    }
+
+    public Duration getStateTtl() {
+        return stateTtl;
     }
 
     public void validate() {
@@ -60,7 +82,7 @@ public class GmailOAuthProperties {
         if (scopes.isEmpty()) {
             throw new IllegalStateException("GMAIL_OAUTH_SCOPES가 비어 있습니다.");
         }
-        if (stateTtl.isZero() || stateTtl.isNegative()) {
+        if (stateTtl == null || stateTtl.isZero() || stateTtl.isNegative()) {
             throw new IllegalStateException("GMAIL_OAUTH_STATE_TTL_SECONDS는 양수여야 합니다.");
         }
     }

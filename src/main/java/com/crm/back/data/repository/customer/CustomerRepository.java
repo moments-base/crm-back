@@ -15,6 +15,12 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID> {
 
     List<Customer> findByTeamIdAndFunnelStatus(UUID teamId, CustomerFunnelStatus funnelStatus);
 
+    long countByTeamIdAndFunnelStatusAndCreatedAtGreaterThanEqual(
+            UUID teamId,
+            CustomerFunnelStatus funnelStatus,
+            java.time.LocalDateTime createdAt
+    );
+
     Optional<Customer> findByIdAndTeamId(UUID id, UUID teamId);
 
     Optional<Customer> findFirstByTeamIdAndEmailIgnoreCaseOrderByCreatedAtAsc(
