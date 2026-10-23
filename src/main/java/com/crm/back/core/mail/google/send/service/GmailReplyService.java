@@ -23,6 +23,7 @@ import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
 import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
+import com.crm.back.core.mail.google.GmailQuotedMessageTrimmer;
 import com.crm.back.core.mail.google.send.service.client.GmailSendClient;
 import com.crm.back.core.mail.google.send.service.client.GmailSendClient.SentMessage;
 import com.crm.back.core.mail.google.send.service.client.GmailThreadClient;
@@ -626,7 +627,7 @@ public class GmailReplyService {
 
     private String decodeData(MessagePart part) {
         byte[] decoded = Base64.getUrlDecoder().decode(part.body().data());
-        return new String(decoded, charset(part));
+        return GmailQuotedMessageTrimmer.trim(new String(decoded, charset(part)));
     }
 
     private Charset charset(MessagePart part) {

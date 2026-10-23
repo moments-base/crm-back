@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 
 import com.crm.back.config.annotation.Client;
 import com.crm.back.config.exception.OAuthException;
+import com.crm.back.core.mail.google.GmailQuotedMessageTrimmer;
 import com.crm.back.core.mail.google.push.service.client.GmailMessageFeignClient.AttachmentResponse;
 import com.crm.back.core.mail.google.push.service.client.GmailMessageFeignClient.Header;
 import com.crm.back.core.mail.google.push.service.client.GmailMessageFeignClient.MessagePart;
@@ -127,7 +128,8 @@ public class GmailMessageClient {
         if (!hasText(encoded)) {
             return "";
         }
-        return new String(Base64.getUrlDecoder().decode(encoded), charset(part));
+        String body = new String(Base64.getUrlDecoder().decode(encoded), charset(part));
+        return GmailQuotedMessageTrimmer.trim(body);
     }
 
     private Charset charset(MessagePart part) {
