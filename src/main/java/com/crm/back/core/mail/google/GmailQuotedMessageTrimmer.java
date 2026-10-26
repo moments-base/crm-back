@@ -9,6 +9,13 @@ public final class GmailQuotedMessageTrimmer {
                     + "[\\t ]*-{2,}[\\t ]*(?:\\R|$)[\\s\\S]*$"
     );
 
+    private static final Pattern ORIGINAL_MESSAGE_HEADER = Pattern.compile(
+            "(?im)^[\\t ]*-{2,}[\\t ]*(?:original[\\t ]+message|"
+                    + "\\x{C6D0}\\x{BCF8}[\\t ]+\\x{BA54}\\x{C2DC}\\x{C9C0})[\\t ]*-{2,}[\\t ]*\\R"
+                    + "(?:(?:[\\t ]*(?:from|to|cc|bcc|sent|date|subject)[\\t ]*:.*)\\R)+"
+                    + "[\\t ]*(?:\\R|$)"
+    );
+
     private GmailQuotedMessageTrimmer() {
     }
 
@@ -16,6 +23,6 @@ public final class GmailQuotedMessageTrimmer {
         if (body == null || body.isBlank()) {
             return body == null ? "" : body;
         }
-        return ORIGINAL_MESSAGE.matcher(body).replaceFirst("").stripTrailing();
+        return ORIGINAL_MESSAGE_HEADER.matcher(body).replaceFirst("").stripTrailing();
     }
 }

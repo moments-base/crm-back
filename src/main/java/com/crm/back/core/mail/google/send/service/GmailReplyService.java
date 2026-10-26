@@ -191,10 +191,15 @@ public class GmailReplyService {
                 connectedEmail,
                 rootMessage.getSenderEmail()
         ) ? GmailMessageDirection.OUTGOING : GmailMessageDirection.INCOMING;
+        String senderEmail = senderEmail(from);
+        if (direction == GmailMessageDirection.INCOMING
+                && !customerReplyPromotionService.isRegistered(rootMessage.getTeam(), senderEmail)) {
+            return;
+        }
         if (direction == GmailMessageDirection.INCOMING) {
             customerReplyPromotionService.promote(
                     rootMessage.getTeam(),
-                    senderEmail(from),
+                    senderEmail,
                     senderName(from)
             );
         }
@@ -234,7 +239,7 @@ public class GmailReplyService {
                             replyOrder,
                             direction,
                             message.threadId(),
-                            senderEmail(from),
+                            senderEmail,
                             serializeRecipients(emailAddresses(header(message.payload(), "To"))),
                             serializeRecipients(emailAddresses(header(message.payload(), "Cc"))),
                             header(message.payload(), "Subject"),
@@ -258,7 +263,7 @@ public class GmailReplyService {
                             .threadRoot(threadRoot)
                             .replyOrder(replyOrder)
                             .direction(direction)
-                            .senderEmail(senderEmail(from))
+                            .senderEmail(senderEmail)
                             .toRecipients(serializeRecipients(emailAddresses(header(message.payload(), "To"))))
                             .ccRecipients(serializeRecipients(emailAddresses(header(message.payload(), "Cc"))))
                             .bccRecipients("")

@@ -14,6 +14,14 @@ public class CustomerReplyPromotionService {
 
     private final CustomerRepository customerRepository;
 
+    @Transactional(readOnly = true)
+    public boolean isRegistered(Team team, String senderEmail) {
+        if (team == null || senderEmail == null || senderEmail.isBlank()) {
+            return false;
+        }
+        return customerRepository.existsByTeamAndEmailIgnoreCase(team, senderEmail.trim());
+    }
+
     @Transactional
     public void promote(Team team, String senderEmail, String senderName) {
         if (team == null || senderEmail == null || senderEmail.isBlank()) {

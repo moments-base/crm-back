@@ -1,20 +1,19 @@
 package com.crm.back.core.customer.agentManager;
 
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-
-import org.springframework.stereotype.Component;
-
 import com.crm.back.core.ai.PromptManager;
 import com.crm.back.core.ai.dto.OpenAiChatResponse;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerMemo;
 import com.crm.back.data.entity.team.TeamProduct;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+@Deprecated(since = "26.10.27")
 @Slf4j
 @Component
 @RequiredArgsConstructor
