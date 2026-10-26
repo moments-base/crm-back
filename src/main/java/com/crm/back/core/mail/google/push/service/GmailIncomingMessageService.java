@@ -33,8 +33,12 @@ public class GmailIncomingMessageService {
     @Transactional
     public boolean save(TeamMember teamMember, ReceivedMessage message) {
         UUID teamMemberId = teamMember.getId();
-        GmailMessage threadRoot = findThreadRoot(teamMemberId, message.threadId());
         String senderEmail = senderEmail(message.from());
+        if (!customerReplyPromotionService.isRegistered(teamMember.getTeam(), senderEmail)) {
+            return false;
+        }
+
+        GmailMessage threadRoot = findThreadRoot(teamMemberId, message.threadId());
         promoteCustomerForReply(teamMember, threadRoot, senderEmail, senderName(message.from()));
 
         if (messageRepository.findByTeamMemberIdAndGmailMessageIdAndDeletedFalse(

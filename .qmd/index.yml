@@ -1,0 +1,17 @@
+global_context: "B2B CRM backend: Java 26, Spring Boot, Gradle, PostgreSQL, REST API."
+collections:
+  crm-back-docs:
+    path: .
+    pattern: README.md,AGENTS.md,docs/**/*.md
+    ignore:
+      - "**/archive/**"
+      - "**/generated/**"
+      - "**/node_modules/**"
+      - "**/build/**"
+    context:
+      /: Repository instructions and backend project overview.
+      /docs: Maintained product, API, and architecture documentation.
+models:
+  embed: hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf
+  generate: hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf
+  rerank: hf:ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF/qwen3-reranker-0.6b-q8_0.gguf

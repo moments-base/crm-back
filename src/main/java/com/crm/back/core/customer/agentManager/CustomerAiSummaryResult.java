@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
+@Deprecated(since = "26.10.27")
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(description = "고객 AI 요약 파싱 결과 DTO")

@@ -48,3 +48,20 @@ logs/
 src/main/resources/application-*.properties
 src/main/resources/application-*.yml
 .env
+
+# Additional local/generated data that is never useful as Codex context
+node_modules/
+coverage/
+.cache/
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.swo
+*.class
+*.hprof
+*.dump
+*.sql.gz
+.qmd/index.sqlite
+.qmd/*.sqlite

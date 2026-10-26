@@ -23,6 +23,7 @@ import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService;
 import com.crm.back.core.mail.google.auth.service.GmailAccessTokenService.AccessCredential;
 import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
+import com.crm.back.core.mail.google.GmailQuotedMessageTrimmer;
 import com.crm.back.core.mail.google.send.service.client.GmailSendClient;
 import com.crm.back.core.mail.google.send.service.client.GmailSendClient.SentMessage;
 import com.crm.back.core.mail.google.send.service.client.GmailThreadClient;
@@ -190,10 +191,15 @@ public class GmailReplyService {
                 connectedEmail,
                 rootMessage.getSenderEmail()
         ) ? GmailMessageDirection.OUTGOING : GmailMessageDirection.INCOMING;
+        String senderEmail = senderEmail(from);
+        if (direction == GmailMessageDirection.INCOMING
+                && !customerReplyPromotionService.isRegistered(rootMessage.getTeam(), senderEmail)) {
+            return;
+        }
         if (direction == GmailMessageDirection.INCOMING) {
             customerReplyPromotionService.promote(
                     rootMessage.getTeam(),
-                    senderEmail(from),
+                    senderEmail,
                     senderName(from)
             );
         }
@@ -233,7 +239,7 @@ public class GmailReplyService {
                             replyOrder,
                             direction,
                             message.threadId(),
-                            senderEmail(from),
+                            senderEmail,
                             serializeRecipients(emailAddresses(header(message.payload(), "To"))),
                             serializeRecipients(emailAddresses(header(message.payload(), "Cc"))),
                             header(message.payload(), "Subject"),
@@ -257,7 +263,7 @@ public class GmailReplyService {
                             .threadRoot(threadRoot)
                             .replyOrder(replyOrder)
                             .direction(direction)
-                            .senderEmail(senderEmail(from))
+                            .senderEmail(senderEmail)
                             .toRecipients(serializeRecipients(emailAddresses(header(message.payload(), "To"))))
                             .ccRecipients(serializeRecipients(emailAddresses(header(message.payload(), "Cc"))))
                             .bccRecipients("")
@@ -626,7 +632,7 @@ public class GmailReplyService {
 
     private String decodeData(MessagePart part) {
         byte[] decoded = Base64.getUrlDecoder().decode(part.body().data());
-        return new String(decoded, charset(part));
+        return GmailQuotedMessageTrimmer.trim(new String(decoded, charset(part)));
     }
 
     private Charset charset(MessagePart part) {
