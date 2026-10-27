@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.crm.back.core.mail.google.push.service.client.GmailMessageClient.ReceivedMessage;
 import com.crm.back.core.mail.google.send.service.CustomerReplyPromotionService;
+import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.entity.team.TeamMember;
@@ -34,7 +35,10 @@ public class GmailIncomingMessageService {
     public boolean save(TeamMember teamMember, ReceivedMessage message) {
         UUID teamMemberId = teamMember.getId();
         String senderEmail = senderEmail(message.from());
-        if (!customerReplyPromotionService.isRegistered(teamMember.getTeam(), senderEmail)) {
+        Customer customer = customerReplyPromotionService
+                .findRegisteredCustomer(teamMember.getTeam(), senderEmail)
+                .orElse(null);
+        if (customer == null) {
             return false;
         }
 
@@ -56,6 +60,7 @@ public class GmailIncomingMessageService {
                 .id(UUID.randomUUID())
                 .team(teamMember.getTeam())
                 .teamMember(teamMember)
+                .customer(customer)
                 .gmailMessageId(message.messageId())
                 .threadId(message.threadId())
                 .threadRoot(threadRoot)

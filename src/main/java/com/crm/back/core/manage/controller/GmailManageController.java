@@ -1,5 +1,6 @@
 package com.crm.back.core.manage.controller;
 
+import com.crm.back.config.plan.PlanChecker;
 import java.util.UUID;
 import java.util.List;
 
@@ -32,7 +33,7 @@ public class GmailManageController {
     @GetMapping("/summary")
     public ResponseEntity<GmailManageSummaryResponse> getSummary(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         return ResponseEntity.ok(
@@ -44,7 +45,7 @@ public class GmailManageController {
     @GetMapping("/bulk-performance")
     public ResponseEntity<List<GmailBulkPerformanceResponse>> getBulkPerformance(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         return ResponseEntity.ok(
@@ -56,7 +57,7 @@ public class GmailManageController {
     @GetMapping("/pending-replies")
     public ResponseEntity<List<GmailPendingReplyResponse>> getPendingReplies(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") @PlanChecker UUID teamId
     ) {
         return ResponseEntity.ok(
                 gmailManageService.getPendingReplies(teamId, member.id())

@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@Deprecated(since = "26.10.27")
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -1,5 +1,6 @@
 package com.crm.back.core.customer.controller;
 
+import com.crm.back.config.plan.PlanChecker;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,7 +47,7 @@ public class CustomerController {
     @PostMapping
     public ResponseEntity<Void> createCustomer(
             @AuthMember AuthMemberData member,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody CustomerCreateRequest dto) {
         customerService.createCustomer(teamId, dto, member);
         return ResponseEntity.status(HttpStatus.CREATED).build();
@@ -56,7 +57,7 @@ public class CustomerController {
     @GetMapping
     public ResponseEntity<List<CustomerListResponse>> getCustomers(
             @AuthMember AuthMemberData member,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId,
             @RequestParam(name = "funnelStatus", required = false) CustomerFunnelStatus funnelStatus) {
         List<CustomerListResponse> result = customerService.getCustomers(
                 teamId,
@@ -73,7 +74,7 @@ public class CustomerController {
     public ResponseEntity<CustomerDetailResponse> getCustomer(
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("id") UUID id,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId) {
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId) {
         CustomerDetailResponse result = customerService.getCustomer(teamId, id, member);
         return ResponseEntity.ok(result);
     }
@@ -85,7 +86,7 @@ public class CustomerController {
     public ResponseEntity<CustomerFunnelResponse> getCustomerFunnel(
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("id") UUID id,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId) {
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId) {
         CustomerFunnelResponse result = customerService.getCustomerFunnel(teamId, id, member);
         return ResponseEntity.ok(result);
     }
@@ -97,7 +98,7 @@ public class CustomerController {
     public ResponseEntity<CustomerDetailResponse> updateCustomer(
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("id") UUID id,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody CustomerUpdateRequest dto) {
         CustomerDetailResponse result = customerService.updateCustomer(teamId, id, dto, member);
         return ResponseEntity.ok(result);
@@ -110,7 +111,7 @@ public class CustomerController {
     public ResponseEntity<CustomerFunnelResponse> updateCustomerFunnel(
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("id") UUID id,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody CustomerFunnelUpdateRequest dto) {
         CustomerFunnelResponse result = customerService.updateCustomerFunnel(teamId, id, dto, member);
         return ResponseEntity.ok(result);
@@ -123,7 +124,7 @@ public class CustomerController {
     public ResponseEntity<Void> deleteCustomer(
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("id") UUID id,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId) {
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId) {
         customerService.deleteCustomer(teamId, id, member);
         return ResponseEntity.noContent().build();
     }

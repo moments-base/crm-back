@@ -1,5 +1,6 @@
 package com.crm.back.core.manage.controller;
 
+import com.crm.back.config.plan.PlanChecker;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -30,7 +31,7 @@ public class ManageDashboardController {
     @GetMapping("/home")
     public ResponseEntity<ManageHomeResponse> getHome(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") @PlanChecker UUID teamId
     ) {
         return ResponseEntity.ok(manageDashboardService.getHome(teamId, member.id()));
     }
@@ -39,7 +40,7 @@ public class ManageDashboardController {
     @GetMapping("/daily-performance")
     public ResponseEntity<ManageDailyPerformanceResponse> getDailyPerformance(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         return ResponseEntity.ok(

@@ -4,6 +4,7 @@ import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
 import com.crm.back.core.mail.google.send.controller.dto.GmailMessageListResponse;
 import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
 import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest.GmailSendTo;
+import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.entity.mail.GmailBulkMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
@@ -34,6 +35,7 @@ public class GmailMessageRecordService {
     public void recordSent(
             UUID messageId,
             TeamMember teamMember,
+            Customer customer,
             String senderEmail,
             GmailSendRequest request,
             GmailSendTo recipient,
@@ -45,6 +47,7 @@ public class GmailMessageRecordService {
                 .id(messageId)
                 .team(teamMember.getTeam())
                 .teamMember(teamMember)
+                .customer(customer)
                 .bulkMessage(bulkMessage)
                 .gmailMessageId(googleMessageId)
                 .threadId(threadId)

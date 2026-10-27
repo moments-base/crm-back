@@ -15,10 +15,12 @@ import com.crm.back.data.entity.basic.RefreshToken;
 import com.crm.back.data.entity.basic.Role;
 import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.entity.team.TeamMember;
+import com.crm.back.data.entity.team.TeamUsagePass;
 import com.crm.back.data.repository.basic.MemberRepository;
 import com.crm.back.data.repository.basic.RefreshTokenRepository;
 import com.crm.back.data.repository.team.TeamMemberRepository;
 import com.crm.back.data.repository.team.TeamRepository;
+import com.crm.back.data.repository.team.TeamUsagePassRepository;
 import com.crm.back.core.auth.service.client.GoogleOAuthClient;
 import com.crm.back.secret.jwt.JwtTokenProvider;
 
@@ -39,6 +41,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final TeamRepository teamRepository;
     private final TeamMemberRepository teamMemberRepository;
+    private final TeamUsagePassRepository teamUsagePassRepository;
 
     @Transactional
     public AuthResult loginWithGoogle(String code, String redirectUri) {
@@ -148,6 +151,9 @@ public class AuthService {
                 .name(member.getName() + "의 기본 팀")
                 .build();
         Team savedTeam = teamRepository.save(defaultTeam);
+        teamUsagePassRepository.save(TeamUsagePass.builder()
+                .team(savedTeam)
+                .build());
 
         TeamMember teamMember = TeamMember.builder()
                 .member(member)

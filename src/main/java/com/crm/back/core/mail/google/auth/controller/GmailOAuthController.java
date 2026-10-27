@@ -1,5 +1,6 @@
 package com.crm.back.core.mail.google.auth.controller;
 
+import com.crm.back.config.plan.PlanChecker;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -34,7 +35,7 @@ public class GmailOAuthController {
     @GetMapping("/authorization-url")
     public ResponseEntity<GmailOAuthResponse.AuthorizationUrl> authorizationUrl(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") @PlanChecker UUID teamId
     ) {
         return ResponseEntity.ok(gmailOAuthService.createAuthorizationUrl(teamId, member.id()));
     }
@@ -43,7 +44,7 @@ public class GmailOAuthController {
     @PostMapping("/connect")
     public ResponseEntity<GmailOAuthResponse.Connection> connect(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody GmailOAuthCodeRequest request
     ) {
         return ResponseEntity.ok(gmailOAuthService.connect(
@@ -58,7 +59,7 @@ public class GmailOAuthController {
     @GetMapping("/connection")
     public ResponseEntity<GmailOAuthResponse.Connection> connection(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") @PlanChecker UUID teamId
     ) {
         return ResponseEntity.ok(gmailOAuthService.getConnection(teamId, member.id()));
     }
@@ -67,7 +68,7 @@ public class GmailOAuthController {
     @DeleteMapping("/connection")
     public ResponseEntity<Void> disconnect(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") @PlanChecker UUID teamId
     ) {
         gmailOAuthService.disconnect(teamId, member.id());
         return ResponseEntity.noContent().build();

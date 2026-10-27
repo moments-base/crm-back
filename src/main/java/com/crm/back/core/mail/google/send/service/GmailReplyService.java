@@ -38,6 +38,7 @@ import com.crm.back.core.mail.google.send.controller.dto.GmailReplySendResponse;
 import com.crm.back.core.mail.google.send.service.mime.GmailMimeMessageFactory;
 import com.crm.back.data.entity.mail.GmailMessage;
 import com.crm.back.data.entity.mail.GmailMessageDirection;
+import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
 
@@ -192,8 +193,12 @@ public class GmailReplyService {
                 rootMessage.getSenderEmail()
         ) ? GmailMessageDirection.OUTGOING : GmailMessageDirection.INCOMING;
         String senderEmail = senderEmail(from);
-        if (direction == GmailMessageDirection.INCOMING
-                && !customerReplyPromotionService.isRegistered(rootMessage.getTeam(), senderEmail)) {
+        Customer customer = direction == GmailMessageDirection.INCOMING
+                ? customerReplyPromotionService
+                        .findRegisteredCustomer(rootMessage.getTeam(), senderEmail)
+                        .orElse(null)
+                : rootMessage.getCustomer();
+        if (direction == GmailMessageDirection.INCOMING && customer == null) {
             return;
         }
         if (direction == GmailMessageDirection.INCOMING) {
@@ -235,6 +240,7 @@ public class GmailReplyService {
                         return existing;
                     }
                     existing.synchronize(
+                            customer,
                             threadRoot,
                             replyOrder,
                             direction,
@@ -256,6 +262,7 @@ public class GmailReplyService {
                             .id(UUID.randomUUID())
                             .team(rootMessage.getTeam())
                             .teamMember(rootMessage.getTeamMember())
+                            .customer(customer)
                             .gmailMessageId(message.id())
                             .threadId(message.threadId() == null
                                     ? rootMessage.getThreadId()
@@ -292,6 +299,7 @@ public class GmailReplyService {
                 .id(UUID.randomUUID())
                 .team(rootMessage.getTeam())
                 .teamMember(rootMessage.getTeamMember())
+                .customer(rootMessage.getCustomer())
                 .gmailMessageId(sent.id())
                 .threadId(sent.threadId() == null ? rootMessage.getThreadId() : sent.threadId())
                 .threadRoot(rootMessage)

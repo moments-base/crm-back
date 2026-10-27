@@ -84,7 +84,6 @@ public class Customer extends BaseEntity {
         memo.setCustomer(null);
     }
 
-    @Deprecated
     @Builder.Default
     @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("createdAt DESC")
