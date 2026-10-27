@@ -1,5 +1,6 @@
 package com.crm.back.core.mail.google.send.controller;
 
+import com.crm.back.config.plan.PlanChecker;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,7 +34,7 @@ public class GmailBulkMessageController {
     @GetMapping
     public ResponseEntity<List<ListItem>> getBulkMessages(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId
+            @RequestParam("teamId") @PlanChecker UUID teamId
     ) {
         return ResponseEntity.ok(
                 bulkMessageService.getBulkMessages(teamId, member.id())
@@ -46,7 +47,7 @@ public class GmailBulkMessageController {
     @GetMapping("/{bulkMessageId}/messages")
     public ResponseEntity<Detail> getBulkMessage(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @PathVariable("bulkMessageId") UUID bulkMessageId
     ) {
         return ResponseEntity.ok(

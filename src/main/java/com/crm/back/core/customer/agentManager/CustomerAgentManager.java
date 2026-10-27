@@ -14,9 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@Deprecated(since = "26.10.27")
-public class AgentManager {
-
+public class CustomerAgentManager {
     
     private final CustomerAiSummaryRepository customerAiSummaryRepository;
 

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.crm.back.data.entity.basic.BaseEntity;
+import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.entity.team.TeamMember;
 
@@ -46,6 +47,10 @@ public class GmailMessage extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "team_member_id", nullable = false)
     private TeamMember teamMember;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bulk_message_id")
@@ -114,6 +119,7 @@ public class GmailMessage extends BaseEntity {
     }
 
     public void synchronize(
+            Customer customer,
             GmailMessage threadRoot,
             Integer replyOrder,
             GmailMessageDirection direction,
@@ -128,6 +134,7 @@ public class GmailMessage extends BaseEntity {
             String inReplyToHeader,
             LocalDateTime sentAt
     ) {
+        this.customer = customer;
         this.threadRoot = threadRoot;
         this.replyOrder = replyOrder;
         this.direction = direction;

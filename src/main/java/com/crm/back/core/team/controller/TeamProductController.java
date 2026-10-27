@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
+import com.crm.back.config.plan.PlanChecker;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,7 +44,7 @@ public class TeamProductController {
     public ResponseEntity<TeamProductResponse> create(
             @AuthMember AuthMemberData member,
             @Parameter(description = "소속 팀 ID", required = true)
-            @RequestParam(name = "teamId") UUID teamId,
+            @RequestParam(name = "teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody Create request
     ) {
         TeamProductResponse response = teamProductService.create(teamId, request, member);
@@ -57,7 +58,7 @@ public class TeamProductController {
     public ResponseEntity<List<TeamProductResponse>> getAll(
             @AuthMember AuthMemberData member,
             @Parameter(description = "소속 팀 ID", required = true)
-            @RequestParam(name = "teamId") UUID teamId
+            @RequestParam(name = "teamId") @PlanChecker UUID teamId
     ) {
         return ResponseEntity.ok(teamProductService.getAll(teamId, member));
     }
@@ -69,7 +70,7 @@ public class TeamProductController {
             @Parameter(description = "팀 제품 ID", required = true)
             @PathVariable("productId") UUID productId,
             @Parameter(description = "소속 팀 ID", required = true)
-            @RequestParam(name = "teamId") UUID teamId,
+            @RequestParam(name = "teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody Update request
     ) {
         return ResponseEntity.ok(teamProductService.update(teamId, productId, request, member));
@@ -83,7 +84,7 @@ public class TeamProductController {
             @Parameter(description = "팀 제품 ID", required = true)
             @PathVariable("productId") UUID productId,
             @Parameter(description = "소속 팀 ID", required = true)
-            @RequestParam(name = "teamId") UUID teamId
+            @RequestParam(name = "teamId") @PlanChecker UUID teamId
     ) {
         teamProductService.delete(teamId, productId, member);
         return ResponseEntity.noContent().build();

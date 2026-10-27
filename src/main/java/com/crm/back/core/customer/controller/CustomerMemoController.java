@@ -1,5 +1,6 @@
 package com.crm.back.core.customer.controller;
 
+import com.crm.back.config.plan.PlanChecker;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,7 +42,7 @@ public class CustomerMemoController {
     public ResponseEntity<List<CustomerMemoResponse>> getAll(
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("customerId") UUID customerId,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId
     ) {
         return ResponseEntity.ok(customerMemoService.getAll(teamId, customerId, member));
     }
@@ -51,7 +52,7 @@ public class CustomerMemoController {
     public ResponseEntity<CustomerMemoResponse> create(
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("customerId") UUID customerId,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody Create request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -64,7 +65,7 @@ public class CustomerMemoController {
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("customerId") UUID customerId,
             @Parameter(description = "메모 ID", required = true) @PathVariable("memoId") UUID memoId,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId,
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody Update request
     ) {
         return ResponseEntity.ok(customerMemoService.update(teamId, customerId, memoId, request, member));
@@ -76,7 +77,7 @@ public class CustomerMemoController {
             @AuthMember AuthMemberData member,
             @Parameter(description = "고객 ID", required = true) @PathVariable("customerId") UUID customerId,
             @Parameter(description = "메모 ID", required = true) @PathVariable("memoId") UUID memoId,
-            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") UUID teamId
+            @Parameter(description = "소속 팀 ID", required = true) @RequestParam(name = "teamId") @PlanChecker UUID teamId
     ) {
         customerMemoService.delete(teamId, customerId, memoId, member);
         return ResponseEntity.noContent().build();

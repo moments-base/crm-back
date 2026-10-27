@@ -1,5 +1,6 @@
 package com.crm.back.core.mail.google.send.controller;
 
+import com.crm.back.config.plan.PlanChecker;
 import com.crm.back.core.mail.google.send.controller.dto.*;
 import com.crm.back.core.mail.google.send.service.GmailMessageRecordService;
 import com.crm.back.core.mail.google.send.service.GmailMessageService;
@@ -36,7 +37,7 @@ public class GmailMessageController {
     @PostMapping("/send")
     public ResponseEntity<GmailSendResponse> send(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody GmailSendRequest dto
     ) {
         var result = gmailMessageService.send(teamId, member.id(), dto);
@@ -47,7 +48,7 @@ public class GmailMessageController {
     @GetMapping
     public ResponseEntity<List<GmailMessageListResponse>> getSentMessages(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @RequestParam(name = "days", defaultValue = "28") int days
     ) {
         var result = gmailMessageRecordService.getSentMessages(
@@ -62,7 +63,7 @@ public class GmailMessageController {
     @GetMapping("/{messageId}/conversation")
     public ResponseEntity<GmailConversationResponse> getConversation(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @PathVariable("messageId") UUID messageId
     ) {
         var result = gmailReplyService.getConversation(
@@ -77,7 +78,7 @@ public class GmailMessageController {
     @PostMapping("/{messageId}/replies")
     public ResponseEntity<List<GmailReplySendResponse>> sendReply(
             @AuthMember AuthMemberData member,
-            @RequestParam("teamId") UUID teamId,
+            @RequestParam("teamId") @PlanChecker UUID teamId,
             @PathVariable("messageId") UUID messageId,
             @Valid @RequestBody GmailReplySendRequest request
     ) {

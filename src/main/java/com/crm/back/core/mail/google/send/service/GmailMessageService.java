@@ -39,7 +39,7 @@ public class GmailMessageService {
     private final GmailMimeMessageFactory mimeMessageFactory;
     private final GmailDailySendLimitService dailySendLimitService;
 
-    private void saveCustomer(
+    private Customer saveCustomer(
             Team team,
             GmailSendTo recipient
     ) {
@@ -48,19 +48,14 @@ public class GmailMessageService {
         String customerName = name == null || name.isBlank()
                 ? null
                 : name.trim();
-        boolean customerExist = customerRepository.existsByTeamAndEmailIgnoreCase(
-                team,
-                customerEmail
-        );
-        if (!customerExist) {
-            Customer newCustomer = Customer.builder()
-                    .team(team)
-                    .email(customerEmail)
-                    .name(customerName)
-                    .funnelStatus(CustomerFunnelStatus.TEMPORARY)
-                    .build();
-            customerRepository.save(newCustomer);
-        }
+        return customerRepository
+                .findFirstByTeamIdAndEmailIgnoreCaseOrderByCreatedAtAsc(team.getId(), customerEmail)
+                .orElseGet(() -> customerRepository.save(Customer.builder()
+                        .team(team)
+                        .email(customerEmail)
+                        .name(customerName)
+                        .funnelStatus(CustomerFunnelStatus.TEMPORARY)
+                        .build()));
     }
 
     public GmailSendResponse send(UUID teamId, UUID memberId, GmailSendRequest dto) {
@@ -71,7 +66,7 @@ public class GmailMessageService {
         List<GmailSendResponse.Message> sentMessages = new ArrayList<>();
 
         for (GmailSendTo to : dto.to()) {
-            saveCustomer(teamMember.getTeam(), to);
+            Customer customer = saveCustomer(teamMember.getTeam(), to);
 
             UUID messageId = UUID.randomUUID();
             String readReceiptUrl = readReceiptProperties.readReceiptUrl(messageId);
@@ -80,6 +75,7 @@ public class GmailMessageService {
             messageRecordService.recordSent(
                     messageId,
                     teamMember,
+                    customer,
                     credential.email(),
                     dto,
                     to,

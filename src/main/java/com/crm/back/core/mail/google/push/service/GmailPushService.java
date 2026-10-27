@@ -16,10 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.math.BigInteger;
-import java.util.Base64;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -38,7 +35,7 @@ public class GmailPushService {
         tokenVerifier.verify(authorizationHeader);
         GmailPushNotification notification = decode(encodedNotification);
 
-        var connections = connectionRepository.findAllByGoogleEmailIgnoreCase(
+        List<GmailOAuthConnection> connections = connectionRepository.findAllByGoogleEmailIgnoreCase(
                 notification.emailAddress()
         );
         if (connections.isEmpty()) {

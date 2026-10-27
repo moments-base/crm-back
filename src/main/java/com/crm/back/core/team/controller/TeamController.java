@@ -3,6 +3,7 @@ package com.crm.back.core.team.controller;
 import java.util.List;
 import java.util.UUID;
 
+import com.crm.back.config.plan.PlanChecker;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,7 +48,7 @@ public class TeamController {
     @PutMapping("/{teamId}")
     public ResponseEntity<MyTeamResponse> updateName(
             @AuthMember AuthMemberData member,
-            @PathVariable("teamId") UUID teamId,
+            @PathVariable("teamId") @PlanChecker UUID teamId,
             @Valid @RequestBody UpdateName request
     ) {
         return ResponseEntity.ok(teamService.updateName(teamId, request, member.id()));

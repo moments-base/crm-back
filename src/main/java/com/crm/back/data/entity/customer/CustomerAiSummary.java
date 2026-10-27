@@ -8,7 +8,6 @@ import org.hibernate.annotations.SQLRestriction;
 
 import java.util.UUID;
 
-@Deprecated(since = "26.10.27")
 @Entity
 @SQLDelete(sql = "UPDATE customer_ai_summaries SET deleted = true WHERE id = ? AND deleted = false")
 @SQLRestriction("deleted = false")
