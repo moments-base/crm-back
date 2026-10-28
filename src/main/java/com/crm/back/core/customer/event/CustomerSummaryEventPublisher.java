@@ -13,9 +13,9 @@ public class CustomerSummaryEventPublisher {
     private final ApplicationEventPublisher eventPublisher;
 
     public void publish(UUID customerId) {
-        if (customerId != null) {
-            eventPublisher.publishEvent(new CustomerSummaryRefreshEvent(customerId));
-        }
+//        if (customerId != null) {
+//            eventPublisher.publishEvent(new CustomerSummaryRefreshEvent(customerId));
+//        }
     }
 
     public void publish(UUID previousCustomerId, UUID currentCustomerId) {
