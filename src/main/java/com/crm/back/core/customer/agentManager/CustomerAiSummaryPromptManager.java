@@ -4,13 +4,18 @@ import com.crm.back.core.ai.PromptManager;
 import com.crm.back.core.ai.dto.OpenAiChatResponse;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerMemo;
+import com.crm.back.data.entity.mail.GmailMessage;
+import com.crm.back.data.entity.mail.GmailMessageDirection;
 import com.crm.back.data.entity.team.TeamProduct;
+import com.crm.back.data.repository.mail.GmailMessageRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Slf4j
@@ -20,7 +25,9 @@ public class CustomerAiSummaryPromptManager {
 
     private final PromptManager promptManager;
     private final ObjectMapper objectMapper;
+    private final GmailMessageRepository gmailMessageRepository;
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final int MAX_EMAIL_BODY_LENGTH = 4_000;
 
     public String buildCustomerSummaryPrompt(Customer customer) {
         StringBuilder sb = new StringBuilder();
@@ -29,6 +36,9 @@ public class CustomerAiSummaryPromptManager {
         appendTeamProduct(sb, customer);
         appendCustomer(sb, customer);
         appendCustomerMemos(sb, customer.getMemos());
+        appendCustomerEmails(sb, customer);
+
+        sb.append("각 JSON 필드는 추상적인 표현을 피하고, 메모와 메일에서 확인되는 구체적인 사실, 날짜, 요청사항, 우려, 결정사항, 다음 행동을 충분히 반영해 자세하게 작성하세요. 근거가 없는 내용은 추정하지 마세요.\n\n");
 
         sb.append("[요청 사항]\n");
         sb.append("1. 사업 정보를 맥락으로 삼아 고객 요약, 추가된 메모와 현재 고객 단계를 반영하여 고객 상태를 분석하세요.\n");
@@ -96,6 +106,49 @@ public class CustomerAiSummaryPromptManager {
             sb.append(String.format("%d. [%s] %s\n", i + 1, dateStr, memo.getContent()));
         }
         sb.append("\n");
+    }
+
+    private void appendCustomerEmails(StringBuilder sb, Customer customer) {
+        sb.append("[고객 이메일 내역]\n");
+        List<GmailMessage> messages = new ArrayList<>(
+                gmailMessageRepository.findTop20ByCustomerIdAndDeletedFalseOrderBySentAtDesc(
+                        customer.getId()
+                )
+        );
+        if (messages.isEmpty()) {
+            sb.append("(연결된 이메일 없음)\n\n");
+            return;
+        }
+
+        Collections.reverse(messages);
+        for (int i = 0; i < messages.size(); i++) {
+            GmailMessage message = messages.get(i);
+            String sentAt = message.getSentAt() != null
+                    ? message.getSentAt().format(DATE_TIME_FORMATTER)
+                    : message.getCreatedAt() != null
+                            ? message.getCreatedAt().format(DATE_TIME_FORMATTER)
+                            : "일시 미상";
+            String direction = message.getDirection() == GmailMessageDirection.INCOMING
+                    ? "수신"
+                    : "발신";
+            sb.append(i + 1)
+                    .append(". [").append(sentAt).append("] ")
+                    .append(direction)
+                    .append(" | 발신자: ").append(valueOrDefault(message.getSenderEmail(), "미상"))
+                    .append(" | 수신자: ").append(valueOrDefault(message.getToRecipients(), "미상"))
+                    .append("\n제목: ").append(valueOrDefault(message.getSubject(), "(제목 없음)"))
+                    .append("\n본문: ").append(truncate(message.getBody(), MAX_EMAIL_BODY_LENGTH))
+                    .append("\n");
+        }
+        sb.append("\n");
+    }
+
+    private String truncate(String value, int maxLength) {
+        String normalized = valueOrDefault(value, "(본문 없음)");
+        if (normalized.length() <= maxLength) {
+            return normalized;
+        }
+        return normalized.substring(0, maxLength) + "... (이하 생략)";
     }
 
     private String valueOrDefault(String value, String defaultValue) {

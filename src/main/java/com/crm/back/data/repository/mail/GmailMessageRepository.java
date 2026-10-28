@@ -180,6 +180,8 @@ public interface GmailMessageRepository extends JpaRepository<GmailMessage, UUID
             String gmailMessageId
     );
 
+    List<GmailMessage> findTop20ByCustomerIdAndDeletedFalseOrderBySentAtDesc(UUID customerId);
+
     List<GmailMessage> findAllByTeamMemberIdAndThreadIdAndDeletedFalse(
             UUID teamMemberId,
             String threadId

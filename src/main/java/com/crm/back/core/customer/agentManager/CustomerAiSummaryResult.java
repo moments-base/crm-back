@@ -8,7 +8,7 @@ import lombok.Builder;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(description = "고객 AI 요약 파싱 결과 DTO")
 public record CustomerAiSummaryResult(
-        @Schema(description = "고객에 대한 1~2줄 핵심 간단 요약", example = "레거시 시스템 교체에 높은 관심을 보이며 예산 승인 대기 중인 고객이에요.")
+        @Schema(description = "고객에 대한 핵심 요약", example = "레거시 시스템 교체에 높은 관심을 보이며 예산 승인 대기 중인 고객이에요.")
         String summary,
 
         @Schema(description = "고객의 주요 니즈 및 논의된 핵심 내용", example = "기존 레거시 CRM 대체 및 실시간 협업 기능 요구")
