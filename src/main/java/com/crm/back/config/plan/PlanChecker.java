@@ -11,5 +11,5 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface PlanChecker {
 
-    PlanType plan() default PlanType.FREE;
+    PlanType plan() default PlanType.BASIC;
 }

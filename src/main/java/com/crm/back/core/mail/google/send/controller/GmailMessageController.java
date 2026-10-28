@@ -91,6 +91,17 @@ public class GmailMessageController {
         return ResponseEntity.ok(result);
     }
 
+    @Operation(summary = "오늘 보낸 Gmail 개수 조회")
+    @GetMapping("/today-sent-count")
+    public ResponseEntity<GmailTodaySentCountResponse> getTodaySentCount(
+            @AuthMember AuthMemberData member,
+            @RequestParam("teamId") @PlanChecker UUID teamId
+    ) {
+        return ResponseEntity.ok(
+                gmailMessageService.getTodaySentCount(teamId, member.id())
+        );
+    }
+
     @Operation(hidden = true)
     @GetMapping("/read/{messageId}")
     public ResponseEntity<byte[]> readMail(@PathVariable("messageId") UUID messageId) {

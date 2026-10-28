@@ -28,10 +28,17 @@ public class TeamUsagePass extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default
-    private PlanType plan = PlanType.FREE;
+    private PlanType plan = PlanType.BASIC;
 
     @Column(name = "usable_until")
     private LocalDateTime usableUntil;
+
+    @Column(name = "usable_from", nullable = false)
+    private LocalDateTime usableFrom;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean trial = true;
 
     public boolean isValid() {
         return usableUntil == null || !LocalDateTime.now().isAfter(usableUntil);

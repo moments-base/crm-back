@@ -7,6 +7,7 @@ import com.crm.back.core.mail.google.send.config.GmailReadReceiptProperties;
 import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest;
 import com.crm.back.core.mail.google.send.controller.dto.GmailSendRequest.GmailSendTo;
 import com.crm.back.core.mail.google.send.controller.dto.GmailSendResponse;
+import com.crm.back.core.mail.google.send.controller.dto.GmailTodaySentCountResponse;
 import com.crm.back.core.mail.google.send.service.client.GmailSendClient;
 import com.crm.back.core.mail.google.send.service.client.GmailSendClient.SentMessage;
 import com.crm.back.core.mail.google.send.service.mime.GmailMimeMessageFactory;
@@ -17,9 +18,12 @@ import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.customer.CustomerRepository;
 import com.crm.back.data.repository.mail.GmailBulkMessageRepository;
+import com.crm.back.data.repository.mail.GmailMessageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -28,8 +32,11 @@ import java.util.UUID;
 @RequiredArgsConstructor 
 public class GmailMessageService {
 
+    private static final ZoneId KOREA_ZONE = ZoneId.of("Asia/Seoul");
+
     private final CustomerRepository customerRepository;
     private final GmailBulkMessageRepository bulkMessageRepository;
+    private final GmailMessageRepository messageRepository;
 
     private final GmailAccessTokenService accessTokenService;
     private final GmailTeamMemberService teamMemberService;
@@ -95,6 +102,20 @@ public class GmailMessageService {
         return GmailSendResponse.builder()
                 .bulkMessageId(bulkMessage == null ? null : bulkMessage.getId())
                 .messages(List.copyOf(sentMessages))
+                .build();
+    }
+
+    public GmailTodaySentCountResponse getTodaySentCount(UUID teamId, UUID memberId) {
+        TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
+        LocalDate today = LocalDate.now(KOREA_ZONE);
+        long sentCount = messageRepository.countOutgoingMessagesInPeriod(
+                teamMember.getId(),
+                today.atStartOfDay(),
+                today.plusDays(1).atStartOfDay()
+        );
+
+        return GmailTodaySentCountResponse.builder()
+                .sentCount(sentCount)
                 .build();
     }
 
