@@ -1,8 +1,5 @@
 package com.crm.back.core.auth.service;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
-
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.ForbiddenException;
 import com.crm.back.config.exception.OAuthException;
@@ -10,6 +7,7 @@ import com.crm.back.core.auth.controller.dto.AuthResult;
 import com.crm.back.core.auth.controller.dto.GoogleTokenResponse;
 import com.crm.back.core.auth.controller.dto.GoogleUserInfo;
 import com.crm.back.core.auth.controller.dto.UserResponse;
+import com.crm.back.core.auth.service.client.GoogleOAuthClient;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.RefreshToken;
 import com.crm.back.data.entity.basic.Role;
@@ -21,13 +19,14 @@ import com.crm.back.data.repository.basic.RefreshTokenRepository;
 import com.crm.back.data.repository.team.TeamMemberRepository;
 import com.crm.back.data.repository.team.TeamRepository;
 import com.crm.back.data.repository.team.TeamUsagePassRepository;
-import com.crm.back.core.auth.service.client.GoogleOAuthClient;
 import com.crm.back.secret.jwt.JwtTokenProvider;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -151,8 +150,12 @@ public class AuthService {
                 .name(member.getName() + "의 기본 팀")
                 .build();
         Team savedTeam = teamRepository.save(defaultTeam);
+        LocalDateTime trialStartedAt = LocalDateTime.now();
         teamUsagePassRepository.save(TeamUsagePass.builder()
                 .team(savedTeam)
+                .usableFrom(trialStartedAt)
+                .usableUntil(trialStartedAt.plusDays(7))
+                .trial(true)
                 .build());
 
         TeamMember teamMember = TeamMember.builder()

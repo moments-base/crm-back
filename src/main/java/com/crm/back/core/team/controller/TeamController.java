@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.crm.back.core.team.dto.TeamRequest.UpdateName;
 import com.crm.back.core.team.dto.TeamResponse.MyTeamResponse;
+import com.crm.back.core.team.dto.TeamUsagePassResponse;
 import com.crm.back.core.team.service.TeamService;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;
@@ -38,6 +39,18 @@ public class TeamController {
     @GetMapping
     public ResponseEntity<List<MyTeamResponse>> getMyTeams(@AuthMember AuthMemberData member) {
         return ResponseEntity.ok(teamService.getMyTeams(member.id()));
+    }
+
+    @Operation(summary = "현재 팀 플랜 조회", description = "로그인한 사용자가 속한 팀의 플랜과 이용 가능 기간을 조회합니다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(responseCode = "401", description = "로그인 필요")
+    @ApiResponse(responseCode = "403", description = "팀 접근 권한 없음")
+    @GetMapping("/{teamId}/plan")
+    public ResponseEntity<TeamUsagePassResponse> getPlan(
+            @AuthMember AuthMemberData member,
+            @PathVariable("teamId") UUID teamId
+    ) {
+        return ResponseEntity.ok(teamService.getPlan(teamId, member.id()));
     }
 
     @Operation(summary = "팀명 수정", description = "현재 로그인한 회원이 속한 팀의 이름을 수정합니다.")

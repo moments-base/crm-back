@@ -1,30 +1,24 @@
 package com.crm.back.core.manage.service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.crm.back.config.plan.PlanChecker;
 import com.crm.back.core.mail.google.auth.service.GmailTeamMemberService;
-import com.crm.back.core.manage.controller.dto.GmailManageSummaryResponse;
 import com.crm.back.core.manage.controller.dto.GmailBulkPerformanceResponse;
+import com.crm.back.core.manage.controller.dto.GmailManageSummaryResponse;
 import com.crm.back.core.manage.controller.dto.GmailPendingReplyResponse;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.team.TeamMember;
 import com.crm.back.data.repository.customer.CustomerRepository;
 import com.crm.back.data.repository.mail.GmailMessageRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +32,7 @@ public class GmailManageService {
     private final CustomerRepository customerRepository;
 
     public GmailManageSummaryResponse getSummary(
-            UUID teamId,
+            @PlanChecker UUID teamId,
             UUID memberId,
             int numberOfDays
     ) {

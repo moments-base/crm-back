@@ -1,21 +1,18 @@
 package com.crm.back.data.repository.mail;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
+import com.crm.back.data.entity.mail.GmailMessage;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import jakarta.persistence.LockModeType;
-
-import com.crm.back.data.entity.mail.GmailMessage;
-import com.crm.back.data.entity.mail.GmailMessageDirection;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public interface GmailMessageRepository extends JpaRepository<GmailMessage, UUID> {
 
@@ -130,33 +127,6 @@ public interface GmailMessageRepository extends JpaRepository<GmailMessage, UUID
             @Param("to") LocalDateTime to
     );
 
-    long countByTeamMemberIdAndThreadRootIsNullAndDirectionAndDeletedFalse(
-            UUID teamMemberId,
-            GmailMessageDirection direction
-    );
-
-    @Query("""
-            select count(distinct message.id)
-            from GmailMessage message
-            join message.openedAt openedAt
-            where message.teamMember.id = :teamMemberId
-              and message.threadRoot is null
-              and message.direction = com.crm.back.data.entity.mail.GmailMessageDirection.OUTGOING
-              and message.deleted = false
-            """)
-    long countOpenedRootMessages(@Param("teamMemberId") UUID teamMemberId);
-
-    @Query("""
-            select count(distinct root.id)
-            from GmailMessage message
-            join message.threadRoot root
-            where message.teamMember.id = :teamMemberId
-              and message.direction = com.crm.back.data.entity.mail.GmailMessageDirection.INCOMING
-              and message.deleted = false
-              and root.direction = com.crm.back.data.entity.mail.GmailMessageDirection.OUTGOING
-              and root.deleted = false
-            """)
-    long countRepliedRootMessages(@Param("teamMemberId") UUID teamMemberId);
 
     @Query("""
             select message
