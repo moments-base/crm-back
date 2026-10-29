@@ -35,7 +35,7 @@ oauth2:
   google:
     client-id: ${GOOGLE_CLIENT_ID}
     client-secret: ${GOOGLE_CLIENT_SECRET}
-    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/auth/google/callback}
+    redirect-uri: ${GOOGLE_REDIRECT_URI}
 
 jwt:
   secret: ${JWT_SECRET}
@@ -47,20 +47,4 @@ cors:
 
 auth:
   cookie:
-    secure: ${AUTH_COOKIE_SECURE:true}
-
-gmail:
-  oauth:
-    client-id: ${GMAIL_OAUTH_CLIENT_ID:${GOOGLE_CLIENT_ID}}
-    client-secret: ${GMAIL_OAUTH_CLIENT_SECRET:${GOOGLE_CLIENT_SECRET}}
-    redirect-uri: ${GMAIL_OAUTH_REDIRECT_URI:https://momentsbase.com/dashboard/customer/mail/google/callback}
-    token-encryption-key: ${GMAIL_TOKEN_ENCRYPTION_KEY}
-    scopes: ${GMAIL_OAUTH_SCOPES:openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/gmail.send}
-    state-ttl: ${GMAIL_OAUTH_STATE_TTL_SECONDS:600}s
-  read-receipt:
-    public-base-url: ${MAIL_PUBLIC_BASE_URL:http://localhost:8080}
-
-#logging:
-#  level:
-#    org.hibernate.SQL: DEBUG
-#    org.hibernate.orm.jdbc.bind: TRACE
+    secure: ${AUTH_COOKIE_SECURE}

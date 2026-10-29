@@ -1,30 +1,16 @@
 package com.crm.back.data.entity.team;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
+import com.crm.back.data.entity.basic.BaseEntity;
+import com.crm.back.data.entity.basic.Member;
+import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
-import com.crm.back.data.entity.basic.BaseEntity;
-import com.crm.back.data.entity.customer.Customer;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.OrderBy;
-import jakarta.persistence.Table;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 @Entity
 @SQLDelete(sql = "UPDATE teams SET deleted = true WHERE id = ? AND deleted = false")
@@ -52,31 +38,27 @@ public class Team extends BaseEntity {
 
     @Builder.Default
     @OneToMany(mappedBy = "team")
-    private List<Customer> customers = new ArrayList<>();
+    private List<TeamMember> teamMemberList = new ArrayList<>();
 
-    @OneToOne(mappedBy = "team", fetch = FetchType.LAZY)
+    public void addMember(Member member) {
+        TeamMember teamMember = TeamMember.builder()
+                .team(this)
+                .member(member)
+                .build();
+        this.teamMemberList.add(teamMember);
+    }
+
+    @OneToOne(mappedBy = "team")
     private TeamUsagePass usagePass;
 
-    public void addCustomer(Customer customer) {
-        if (customer == null) {
-            return;
-        }
-
-        this.customers.add(customer);
-        customer.setTeam(this);
+    public void settingDefaultUsagePass() {
+        LocalDateTime trialStartedAt = LocalDateTime.now();
+        this.usagePass = TeamUsagePass.builder()
+                .team(this)
+                .usableFrom(trialStartedAt)
+                .usableUntil(trialStartedAt.plusDays(7))
+                .trial(true)
+                .build();
     }
 
-    @OrderBy("createdAt DESC")
-    @Builder.Default
-    @OneToMany(mappedBy = "team")
-    private List<TeamProduct> teamProducts = new ArrayList<>();
-
-    public void addTeamProduct(TeamProduct teamProduct) {
-        if (teamProduct == null) {
-            return;
-        }
-
-        this.teamProducts.add(teamProduct);
-        teamProduct.setTeam(this);
-    }
 }

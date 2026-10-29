@@ -1,7 +1,0 @@
-ALTER TABLE sales
-    ALTER COLUMN currency DROP DEFAULT,
-    ALTER COLUMN priority DROP DEFAULT;
-
-ALTER TABLE customer_funnels
-    ALTER COLUMN priority DROP DEFAULT,
-    ALTER COLUMN status DROP DEFAULT;
