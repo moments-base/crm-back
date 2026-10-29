@@ -4,7 +4,6 @@ import com.crm.back.config.plan.PlanChecker;
 import com.crm.back.core.mail.google.send.controller.dto.*;
 import com.crm.back.core.mail.google.send.service.GmailMessageRecordService;
 import com.crm.back.core.mail.google.send.service.GmailMessageService;
-import com.crm.back.core.mail.google.send.service.GmailReplyService;
 import com.crm.back.secret.annotation.AuthMember;
 import com.crm.back.secret.dto.AuthMemberData;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,7 +30,6 @@ public class GmailMessageController {
 
     private final GmailMessageService gmailMessageService;
     private final GmailMessageRecordService gmailMessageRecordService;
-    private final GmailReplyService gmailReplyService;
 
     @Operation(summary = "Gmail 메일 발송")
     @PostMapping("/send")
@@ -55,38 +53,6 @@ public class GmailMessageController {
                 teamId,
                 member.id(),
                 days
-        );
-        return ResponseEntity.ok(result);
-    }
-
-    @Operation(summary = "Gmail 메일 대화 전체 조회")
-    @GetMapping("/{messageId}/conversation")
-    public ResponseEntity<GmailConversationResponse> getConversation(
-            @AuthMember AuthMemberData member,
-            @RequestParam("teamId") @PlanChecker UUID teamId,
-            @PathVariable("messageId") UUID messageId
-    ) {
-        var result = gmailReplyService.getConversation(
-                teamId,
-                member.id(),
-                messageId
-        );
-        return ResponseEntity.ok(result);
-    }
-
-    @Operation(summary = "Gmail 메일 스레드에 답장 발송")
-    @PostMapping("/{messageId}/replies")
-    public ResponseEntity<List<GmailReplySendResponse>> sendReply(
-            @AuthMember AuthMemberData member,
-            @RequestParam("teamId") @PlanChecker UUID teamId,
-            @PathVariable("messageId") UUID messageId,
-            @Valid @RequestBody GmailReplySendRequest request
-    ) {
-        var result = gmailReplyService.sendReply(
-                teamId,
-                member.id(),
-                messageId,
-                request
         );
         return ResponseEntity.ok(result);
     }

@@ -28,18 +28,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String LOGIN_MEMBER = "loginMember";
-    private static final String GMAIL_PUSH_PATH = "/api/mail/google/push";
-
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
 
     @Value("${cors.allowed-origins}")
     private List<String> allowedOrigins;
-
-    @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        return GMAIL_PUSH_PATH.equals(request.getServletPath());
-    }
 
     @Override
     protected void doFilterInternal(
@@ -51,7 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = resolveToken(request);
 
         if (StringUtils.hasText(token)) {
-            if (jwtTokenProvider.validateToken(token)) {
+            if (jwtTokenProvider.validateAccessToken(token)) {
                 AuthMemberData member = jwtTokenProvider.getAuthMemberFromToken(token);
 
                 request.setAttribute(LOGIN_MEMBER, member);

@@ -28,6 +28,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 
 @Tag(name = "Auth API", description = "구글 소셜 로그인 및 JWT 토큰 관리 API")
 @RestController
@@ -37,6 +38,9 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtTokenProvider jwtTokenProvider;
+
+    @Value("${auth.cookie.secure:true}")
+    private boolean secureRefreshCookie;
 
     @Operation(
             summary = "Google 소셜 로그인 (JSON Request)",
@@ -58,7 +62,8 @@ public class AuthController {
         AuthResult result = authService.loginWithGoogle(dto.code(), dto.redirectUri());
         ResponseCookie cookie = CookieUtils.createRefreshTokenCookie(
                 result.getRefreshToken(),
-                jwtTokenProvider.getRefreshTokenExpiration() / 1000
+                jwtTokenProvider.getRefreshTokenExpiration() / 1000,
+                secureRefreshCookie
         );
 
         return ResponseEntity.ok()
@@ -92,7 +97,8 @@ public class AuthController {
         AuthResult result = authService.refreshToken(refreshToken);
         ResponseCookie cookie = CookieUtils.createRefreshTokenCookie(
                 result.getRefreshToken(),
-                jwtTokenProvider.getRefreshTokenExpiration() / 1000
+                jwtTokenProvider.getRefreshTokenExpiration() / 1000,
+                secureRefreshCookie
         );
 
         return ResponseEntity.ok()
@@ -111,7 +117,7 @@ public class AuthController {
             @CookieValue(name = CookieUtils.REFRESH_TOKEN_COOKIE_NAME, required = false) String refreshToken
     ) {
         authService.logout(refreshToken);
-        ResponseCookie deleteCookie = CookieUtils.deleteRefreshTokenCookie();
+        ResponseCookie deleteCookie = CookieUtils.deleteRefreshTokenCookie(secureRefreshCookie);
 
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, deleteCookie.toString())

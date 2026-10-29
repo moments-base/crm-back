@@ -1,7 +1,6 @@
 package com.crm.back.core.mail.google.send.service;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -49,9 +48,6 @@ public class GmailBulkMessageService {
                         bulkMessageId,
                         teamMember.getId()
                 );
-        Set<UUID> repliedMessageIds = Set.copyOf(
-                messageRepository.findThreadRootIdsWithIncomingReply(teamMember.getId())
-        );
-        return Detail.from(bulkMessage, messages, repliedMessageIds);
+        return Detail.from(bulkMessage, messages);
     }
 }

@@ -14,7 +14,6 @@ import com.crm.back.core.customer.controller.dto.CustomerRequest.CustomerUpdateR
 import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerDetailResponse;
 import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerFunnelResponse;
 import com.crm.back.core.customer.controller.dto.CustomerResponse.CustomerListResponse;
-import com.crm.back.core.customer.event.CustomerSummaryEventPublisher;
 import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerFunnelStatus;
@@ -32,7 +31,6 @@ public class CustomerService {
     private final CustomerRepository customerRepository;
     private final TeamMemberRepository teamMemberRepository;
     private final TeamRepository teamRepository;
-    private final CustomerSummaryEventPublisher customerSummaryEventPublisher;
 
     @Transactional
     public void createCustomer(
@@ -112,7 +110,6 @@ public class CustomerService {
                 dto.phoneNumber(),
                 dto.summary(),
                 dto.funnelStatus());
-        customerSummaryEventPublisher.publish(customer.getId());
         return CustomerDetailResponse.from(customer);
     }
 
@@ -125,7 +122,6 @@ public class CustomerService {
     ) {
         Customer customer = findCustomer(teamId, customerId, authMemberData);
         customer.updateFunnelStatus(dto.funnelStatus());
-        customerSummaryEventPublisher.publish(customer.getId());
         return CustomerFunnelResponse.from(customer);
     }
 

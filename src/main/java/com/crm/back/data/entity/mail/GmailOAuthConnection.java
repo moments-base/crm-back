@@ -62,12 +62,6 @@ public class GmailOAuthConnection extends BaseEntity {
     @Column(name = "granted_scopes", columnDefinition = "TEXT")
     private String grantedScopes;
 
-    @Column(name = "gmail_history_id", length = 255)
-    private String gmailHistoryId;
-
-    @Column(name = "watch_expires_at")
-    private LocalDateTime watchExpiresAt;
-
     public void reconnect(
             String googleEmail,
             String accessTokenEncrypted,
@@ -90,12 +84,4 @@ public class GmailOAuthConnection extends BaseEntity {
         }
     }
 
-    public void updateWatch(String historyId, LocalDateTime expiresAt) {
-        this.gmailHistoryId = historyId;
-        this.watchExpiresAt = expiresAt;
-    }
-
-    public void updateHistoryId(String historyId) {
-        this.gmailHistoryId = historyId;
-    }
 }

@@ -48,8 +48,8 @@ public class GoogleOAuthClient {
             }
             return response;
         } catch (FeignException e) {
-            log.error("Google 토큰 요청 실패 (Feign): HTTP {} - {}", e.status(), e.contentUTF8());
-            throw new OAuthException("Google 인가 코드로 토큰을 발급받지 못했습니다: " + e.contentUTF8());
+            log.error("Google 토큰 요청 실패 (Feign): HTTP {}", e.status());
+            throw new OAuthException("Google 인가 코드로 토큰을 발급받지 못했습니다.");
         } catch (OAuthException e) {
             throw e;
         } catch (Exception e) {
@@ -67,8 +67,8 @@ public class GoogleOAuthClient {
             }
             return userInfo;
         } catch (FeignException e) {
-            log.error("Google 사용자 정보 요청 실패 (Feign): HTTP {} - {}", e.status(), e.contentUTF8());
-            throw new OAuthException("Google 사용자 정보 조회에 실패했습니다: " + e.contentUTF8());
+            log.error("Google 사용자 정보 요청 실패 (Feign): HTTP {}", e.status());
+            throw new OAuthException("Google 사용자 정보 조회에 실패했습니다.");
         } catch (OAuthException e) {
             throw e;
         } catch (Exception e) {

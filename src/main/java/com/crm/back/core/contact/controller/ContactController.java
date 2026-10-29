@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Tag(name = "Contact API", description = "문의 등록 API")
 @RestController
@@ -25,8 +26,11 @@ public class ContactController {
     @Operation(summary = "문의 등록")
     @ApiResponse(responseCode = "201", description = "문의 등록 성공")
     @PostMapping
-    public ResponseEntity<Void> create(@Valid @RequestBody ContactCreateRequest request) {
-        contactService.create(request);
+    public ResponseEntity<Void> create(
+            @Valid @RequestBody ContactCreateRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        contactService.create(request, httpRequest.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

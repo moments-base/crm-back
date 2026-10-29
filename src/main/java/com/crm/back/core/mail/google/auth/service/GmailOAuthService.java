@@ -23,7 +23,6 @@ import com.crm.back.core.mail.google.auth.config.GmailOAuthProperties;
 import com.crm.back.core.mail.google.auth.controller.dto.GmailOAuthResponse;
 import com.crm.back.core.mail.google.auth.controller.handler.GmailTokenCipher;
 import com.crm.back.core.mail.google.auth.service.GmailOAuthStateService.ConsumedState;
-import com.crm.back.core.mail.google.push.service.GmailWatchService;
 import com.crm.back.data.entity.mail.GmailOAuthConnection;
 import com.crm.back.data.entity.mail.GmailOAuthState;
 import com.crm.back.data.entity.team.TeamMember;
@@ -45,7 +44,6 @@ public class GmailOAuthService {
     private final GmailOAuthConnectionRepository connectionRepository;
     private final GmailOAuthStateRepository stateRepository;
     private final GmailOAuthStateService oauthStateService;
-    private final GmailWatchService gmailWatchService;
 
     @Transactional
     public GmailOAuthResponse.AuthorizationUrl createAuthorizationUrl(UUID teamId, UUID memberId) {
@@ -112,9 +110,7 @@ public class GmailOAuthService {
         GmailOAuthConnection connection = connectionRepository.findByTeamMemberId(teamMember.getId())
                 .map(existing -> reconnect(existing, profile, tokens, expiresAt))
                 .orElseGet(() -> createConnection(teamMember, profile, tokens, expiresAt));
-        GmailOAuthConnection saved = connectionRepository.save(connection);
-        gmailWatchService.register(saved, tokens.accessToken());
-        return toResponse(saved);
+        return toResponse(connectionRepository.save(connection));
     }
 
     
@@ -130,11 +126,6 @@ public class GmailOAuthService {
     public void disconnect(UUID teamId, UUID memberId) {
         TeamMember teamMember = teamMemberService.getTeamMember(teamId, memberId);
         connectionRepository.findByTeamMemberId(teamMember.getId()).ifPresent(connection -> {
-            try {
-                gmailWatchService.stop(teamMember.getId());
-            } catch (RuntimeException e) {
-                log.warn("Gmail watch stop failed during disconnect: {}", e.getMessage());
-            }
             try {
                 googleClient.revokeToken(tokenCipher.decrypt(connection.getRefreshTokenEncrypted()));
             } catch (OAuthException e) {

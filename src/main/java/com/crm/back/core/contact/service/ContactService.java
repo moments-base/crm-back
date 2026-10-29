@@ -12,9 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class ContactService {
 
     private final ContactRepository contactRepository;
+    private final ContactRateLimiter contactRateLimiter;
 
     @Transactional
-    public void create(ContactCreateRequest request) {
+    public void create(ContactCreateRequest request, String clientAddress) {
+        contactRateLimiter.check(clientAddress);
         Contact contact = Contact.builder()
                 .name(request.name().trim())
                 .email(request.email().trim())

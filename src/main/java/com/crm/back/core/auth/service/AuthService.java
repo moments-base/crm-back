@@ -80,7 +80,7 @@ public class AuthService {
             throw new ForbiddenException("만료된 Refresh Token입니다. 다시 로그인해 주세요.");
         }
 
-        if (!jwtTokenProvider.validateToken(refreshTokenValue)) {
+        if (!jwtTokenProvider.validateRefreshToken(refreshTokenValue)) {
             throw new OAuthException("유효하지 않거나 손상된 Refresh Token입니다.");
         }
 

@@ -33,11 +33,7 @@ public class GmailSendClient {
             }
             return response;
         } catch (FeignException e) {
-            log.warn(
-                    "Gmail 메일 발송 failed: HTTP {}, body={}",
-                    e.status(),
-                    e.contentUTF8()
-            );
+            log.warn("Gmail 메일 발송 failed: HTTP {}", e.status());
             throw new OAuthException(
                     "Gmail 메일 발송에 실패했습니다. (HTTP " + e.status() + ")"
             );

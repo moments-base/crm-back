@@ -49,6 +49,7 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .subject(member.getId().toString())
+                .claim("type", "access")
                 .claim("email", member.getEmail())
                 .claim("name", member.getName())
                 .claim("role", member.getRole().name())
@@ -85,6 +86,24 @@ public class JwtTokenProvider {
             log.warn("JWT 토큰이 비어있거나 잘못되었습니다: {}", e.getMessage());
         }
         return false;
+    }
+
+    public boolean validateAccessToken(String token) {
+        return validateTokenType(token, "access");
+    }
+
+    public boolean validateRefreshToken(String token) {
+        return validateTokenType(token, "refresh");
+    }
+
+    private boolean validateTokenType(String token, String expectedType) {
+        try {
+            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            return expectedType.equals(claims.get("type", String.class));
+        } catch (SecurityException | MalformedJwtException | ExpiredJwtException
+                 | UnsupportedJwtException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public boolean isTokenExpired(String token) {

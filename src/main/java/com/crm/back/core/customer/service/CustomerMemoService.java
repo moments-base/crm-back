@@ -13,7 +13,6 @@ import com.crm.back.core.customer.controller.dto.CustomerMemoRequest.Update;
 import com.crm.back.core.customer.controller.dto.CustomerMemoResponse;
 import com.crm.back.data.entity.customer.Customer;
 import com.crm.back.data.entity.customer.CustomerMemo;
-import com.crm.back.core.customer.event.CustomerSummaryEventPublisher;
 import com.crm.back.data.repository.team.TeamMemberRepository;
 import com.crm.back.data.repository.customer.CustomerMemoRepository;
 import com.crm.back.data.repository.customer.CustomerRepository;
@@ -31,7 +30,6 @@ public class CustomerMemoService {
     private final CustomerMemoRepository customerMemoRepository;
     private final TeamMemberRepository teamMemberRepository;
 
-    private final CustomerSummaryEventPublisher customerSummaryEventPublisher;
 
     @Transactional
     public CustomerMemoResponse create(
@@ -46,8 +44,6 @@ public class CustomerMemoService {
 
         customer.addMemo(memo);
         CustomerMemo savedMemo = customerMemoRepository.save(memo);
-
-        customerSummaryEventPublisher.publish(customer.getId());
 
         return CustomerMemoResponse.from(savedMemo);
     }
@@ -74,8 +70,6 @@ public class CustomerMemoService {
         CustomerMemo memo = findMemo(customerId, memoId);
         memo.updateContent(request.content());
 
-        customerSummaryEventPublisher.publish(customer.getId());
-
         return CustomerMemoResponse.from(memo);
     }
 
@@ -89,7 +83,6 @@ public class CustomerMemoService {
         CustomerMemo memo = findMemo(customerId, memoId);
         customer.removeMemo(memo);
 
-        customerSummaryEventPublisher.publish(customer.getId());
     }
 
     private Customer findCustomer(

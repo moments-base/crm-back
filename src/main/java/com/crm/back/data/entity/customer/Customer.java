@@ -84,17 +84,6 @@ public class Customer extends BaseEntity {
         memo.setCustomer(null);
     }
 
-    @Builder.Default
-    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("createdAt DESC")
-    private List<CustomerAiSummary> aiSummaries = new ArrayList<>();
-
-    public void addAiSummary(CustomerAiSummary aiSummary) {
-        if (aiSummary == null) return;
-        this.aiSummaries.add(aiSummary);
-        aiSummary.setCustomer(this);
-    }
-
     public void update(
             String name,
             String affiliation,

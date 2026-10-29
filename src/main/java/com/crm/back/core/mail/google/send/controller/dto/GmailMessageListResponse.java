@@ -26,15 +26,10 @@ public record GmailMessageListResponse(
         LocalDateTime sentAt,
         boolean opened,
         List<LocalDateTime> openedAt,
-        int openCount,
-        boolean hasReply
+        int openCount
 ) {
 
     public static GmailMessageListResponse from(GmailMessage message) {
-        return from(message, false);
-    }
-
-    public static GmailMessageListResponse from(GmailMessage message, boolean hasReply) {
         List<LocalDateTime> openedAt = List.copyOf(message.getOpenedAt());
 
         return GmailMessageListResponse.builder()
@@ -61,7 +56,6 @@ public record GmailMessageListResponse(
                 .opened(!openedAt.isEmpty())
                 .openedAt(openedAt)
                 .openCount(openedAt.size())
-                .hasReply(hasReply)
                 .build();
     }
 

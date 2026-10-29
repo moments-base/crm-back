@@ -18,7 +18,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -84,16 +83,9 @@ public class GmailMessageRecordService {
         LocalDateTime to = today.plusDays(1).atStartOfDay();
         List<GmailMessage> messages = messageRepository
                 .findSentRootMessagesInPeriod(teamMemberId, from, to);
-        Set<UUID> repliedMessageIds = Set.copyOf(
-                messageRepository.findThreadRootIdsWithIncomingReply(teamMemberId)
-        );
-
         return messages
                 .stream()
-                .map(message -> GmailMessageListResponse.from(
-                        message,
-                        repliedMessageIds.contains(message.getId())
-                ))
+                .map(GmailMessageListResponse::from)
                 .toList();
     }
 
