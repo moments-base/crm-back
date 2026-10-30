@@ -6,10 +6,8 @@ import com.crm.back.core.auth.controller.dto.GoogleUserInfo;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.RefreshToken;
 import com.crm.back.data.entity.basic.Role;
-import com.crm.back.data.entity.team.Team;
 import com.crm.back.data.repository.basic.MemberRepository;
 import com.crm.back.data.repository.basic.RefreshTokenRepository;
-import com.crm.back.data.repository.team.TeamRepository;
 import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDateTime;
@@ -19,7 +17,6 @@ import java.time.LocalDateTime;
 public class AuthCommandAdapter {
 
     private final MemberRepository memberRepository;
-    private final TeamRepository teamRepository;
 
     private final RefreshTokenRepository refreshTokenRepository;
 
@@ -64,19 +61,8 @@ public class AuthCommandAdapter {
                             .role(Role.ROLE_MEMBER)
                             .build();
 
-                    Member savedMember = memberRepository.save(newMember);
-                    createDefaultTeamForMember(savedMember);
-                    return savedMember;
+                    return memberRepository.save(newMember);
                 });
     }
 
-    private void createDefaultTeamForMember(Member member) {
-        Team defaultTeam = Team.builder()
-                .name(member.getName() + "의 기본 팀")
-                .build();
-
-        defaultTeam.settingDefaultUsagePass();
-        defaultTeam.addMember(member);
-        teamRepository.save(defaultTeam);
-    }
 }

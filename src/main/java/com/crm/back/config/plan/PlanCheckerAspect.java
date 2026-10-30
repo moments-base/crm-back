@@ -1,9 +1,10 @@
 package com.crm.back.config.plan;
 
 import com.crm.back.config.exception.PaymentRequiredException;
-import com.crm.back.data.entity.team.TeamUsagePass;
-import com.crm.back.data.repository.team.PlanType;
-import com.crm.back.data.repository.team.TeamUsagePassRepository;
+import com.crm.back.config.exception.ForbiddenException;
+import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.basic.PlanType;
+import com.crm.back.data.repository.basic.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -19,19 +20,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PlanCheckerAspect {
 
-    private final TeamUsagePassRepository teamUsagePassRepository;
+    private final MemberRepository memberRepository;
 
     @Around("execution(* *(.., @com.crm.back.config.plan.PlanChecker (*), ..))")
     public Object checkUsablePlan(ProceedingJoinPoint joinPoint) throws Throwable {
         PlanCheck planCheck = planCheck(joinPoint);
-        TeamUsagePass usagePass = teamUsagePassRepository.findByTeamId(planCheck.teamId())
-                .orElseThrow(() -> new PaymentRequiredException("팀 이용권이 없습니다."));
+        Member member = memberRepository.findById(planCheck.memberId())
+                .orElseThrow(() -> new ForbiddenException("해당 유저를 찾을 수 없습니다."));
 
-        if (!usagePass.isValid()) {
-            throw new PaymentRequiredException("팀 이용권이 만료되었습니다.");
-        }
-        if (!usagePass.getPlan().canAccess(planCheck.requiredPlan())) {
-            throw new PaymentRequiredException("현재 이용권으로는 접근할 수 없는 기능입니다.");
+        if (member.getPlan() == null || !member.getPlan().canAccess(planCheck.requiredPlan())) {
+            throw new PaymentRequiredException("현재 플랜으로는 접근할 수 없는 기능입니다.");
         }
         return joinPoint.proceed();
     }
@@ -43,13 +41,13 @@ public class PlanCheckerAspect {
         for (int index = 0; index < parameters.length; index++) {
             PlanChecker planChecker = parameters[index].getAnnotation(PlanChecker.class);
             if (planChecker != null
-                    && arguments[index] instanceof UUID teamId) {
-                return new PlanCheck(teamId, planChecker.plan());
+                    && arguments[index] instanceof UUID memberId) {
+                return new PlanCheck(memberId, planChecker.plan());
             }
         }
-        throw new IllegalArgumentException("@PlanChecker requires a UUID parameter.");
+        throw new IllegalArgumentException("@PlanChecker requires a member ID UUID parameter.");
     }
 
-    private record PlanCheck(UUID teamId, PlanType requiredPlan) {
+    private record PlanCheck(UUID memberId, PlanType requiredPlan) {
     }
 }

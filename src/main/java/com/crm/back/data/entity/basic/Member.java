@@ -1,23 +1,14 @@
 package com.crm.back.data.entity.basic;
 
-import java.util.UUID;
-
+import com.crm.back.data.entity.mail.Mail;
+import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 @Entity
 @SQLDelete(sql = "UPDATE members SET deleted = true WHERE id = ? AND deleted = false")
@@ -54,12 +45,13 @@ public class Member extends BaseEntity {
     @Builder.Default
     private Role role = Role.ROLE_MEMBER;
 
-    public void updateProfile(String name, String picture) {
-        if (name != null && !name.isBlank()) {
-            this.name = name;
-        }
-        if (picture != null) {
-            this.picture = picture;
-        }
-    }
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private PlanType plan = PlanType.BASIC;
+
+    @OneToMany(mappedBy = "member", fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<Mail> mailList = new ArrayList<>();
+
 }

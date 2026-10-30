@@ -48,3 +48,6 @@ cors:
 auth:
   cookie:
     secure: ${AUTH_COOKIE_SECURE}
+
+mail:
+  url: ${BACKEND_URL}
