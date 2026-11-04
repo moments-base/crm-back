@@ -1,8 +1,8 @@
 package com.crm.back.core.contact.service;
 
+import com.crm.back.core.contact.adapter.ContactCommandAdapter;
 import com.crm.back.core.contact.controller.dto.ContactCreateRequest;
 import com.crm.back.data.entity.contact.Contact;
-import com.crm.back.data.repository.contact.ContactRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,17 +11,17 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ContactService {
 
-    private final ContactRepository contactRepository;
+    private final ContactCommandAdapter contactCommandAdapter;
 
     @Transactional
-    public void create(ContactCreateRequest request) {
+    public void create(ContactCreateRequest dto) {
         Contact contact = Contact.builder()
-                .name(request.name().trim())
-                .email(request.email().trim())
-                .type(request.type().trim())
-                .content(request.content().trim())
+                .name(dto.name().trim())
+                .email(dto.email().trim())
+                .type(dto.type().trim())
+                .content(dto.content().trim())
                 .build();
 
-        contactRepository.save(contact);
+        contactCommandAdapter.saveContact(contact);
     }
 }

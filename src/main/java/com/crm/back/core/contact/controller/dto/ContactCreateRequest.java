@@ -8,6 +8,6 @@ public record ContactCreateRequest(
         @NotBlank @Size(max = 100) String name,
         @NotBlank @Email @Size(max = 320) String email,
         @NotBlank @Size(max = 30) String type,
-        @NotBlank String content
+        @NotBlank @Size(max = 5000) String content
 ) {
 }

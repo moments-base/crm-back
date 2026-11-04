@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.Role;
-import com.crm.back.secret.dto.AuthMemberData;
+import com.crm.back.secret.AuthMemberData;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

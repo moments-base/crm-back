@@ -1,26 +1,14 @@
 package com.crm.back.core.auth.controller;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CookieValue;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import com.crm.back.config.exception.OAuthException;
 import com.crm.back.core.auth.controller.dto.AuthResult;
 import com.crm.back.core.auth.controller.dto.GoogleLoginRequest;
 import com.crm.back.core.auth.controller.dto.UserResponse;
 import com.crm.back.core.auth.service.AuthService;
 import com.crm.back.core.auth.util.CookieUtils;
-import com.crm.back.data.entity.basic.Role;
-import com.crm.back.secret.annotation.AuthMember;
-import com.crm.back.secret.dto.AuthMemberData;
-import com.crm.back.secret.jwt.JwtTokenProvider;
-
+import com.crm.back.secret.AuthMember;
+import com.crm.back.secret.AuthMemberData;
+import com.crm.back.secret.jwt.JwtProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -28,6 +16,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "Auth API", description = "구글 소셜 로그인 및 JWT 토큰 관리 API")
 @RestController
@@ -36,7 +29,10 @@ import lombok.RequiredArgsConstructor;
 public class AuthController {
 
     private final AuthService authService;
-    private final JwtTokenProvider jwtTokenProvider;
+    private final JwtProvider jwtProvider;
+
+    @Value("${auth.cookie.secure}")
+    private boolean secureRefreshCookie;
 
     @Operation(
             summary = "Google 소셜 로그인 (JSON Request)",
@@ -58,7 +54,8 @@ public class AuthController {
         AuthResult result = authService.loginWithGoogle(dto.code(), dto.redirectUri());
         ResponseCookie cookie = CookieUtils.createRefreshTokenCookie(
                 result.getRefreshToken(),
-                jwtTokenProvider.getRefreshTokenExpiration() / 1000
+                jwtProvider.getRefreshTokenExpiration() / 1000,
+                secureRefreshCookie
         );
 
         return ResponseEntity.ok()
@@ -92,7 +89,8 @@ public class AuthController {
         AuthResult result = authService.refreshToken(refreshToken);
         ResponseCookie cookie = CookieUtils.createRefreshTokenCookie(
                 result.getRefreshToken(),
-                jwtTokenProvider.getRefreshTokenExpiration() / 1000
+                jwtProvider.getRefreshTokenExpiration() / 1000,
+                secureRefreshCookie
         );
 
         return ResponseEntity.ok()
@@ -111,7 +109,7 @@ public class AuthController {
             @CookieValue(name = CookieUtils.REFRESH_TOKEN_COOKIE_NAME, required = false) String refreshToken
     ) {
         authService.logout(refreshToken);
-        ResponseCookie deleteCookie = CookieUtils.deleteRefreshTokenCookie();
+        ResponseCookie deleteCookie = CookieUtils.deleteRefreshTokenCookie(secureRefreshCookie);
 
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, deleteCookie.toString())
@@ -129,19 +127,5 @@ public class AuthController {
             @AuthMember AuthMemberData member
     ) {
         return ResponseEntity.ok(UserResponse.from(member));
-    }
-
-    @Operation(
-            summary = "관리자 권한 확인 (ADMIN 전용)",
-            description = "요청한 사용자가 ROLE_ADMIN 권한을 가졌는지 검증합니다. 일반 유저 접근 시 403 Forbidden을 반환합니다."
-    )
-    @ApiResponse(responseCode = "200", description = "관리자 확인 성공")
-    @ApiResponse(responseCode = "401", description = "로그인 필요")
-    @ApiResponse(responseCode = "403", description = "관리자 권한 없음")
-    @GetMapping("/admin-check")
-    public ResponseEntity<UserResponse> checkAdmin(
-            @AuthMember(role = Role.ROLE_ADMIN) AuthMemberData admin
-    ) {
-        return ResponseEntity.ok(UserResponse.from(admin));
     }
 }

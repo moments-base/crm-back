@@ -8,8 +8,8 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/crm}
     driver-class-name: org.postgresql.Driver
-    username: ${DB_USERNAME:crm}
-    password: ${DB_PASSWORD:crm}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
@@ -33,39 +33,21 @@ springdoc:
 
 oauth2:
   google:
-    client-id: ${GOOGLE_CLIENT_ID:google-client-id-placeholder}
-    client-secret: ${GOOGLE_CLIENT_SECRET:google-client-secret-placeholder}
-    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/auth/google/callback}
+    client-id: ${GOOGLE_CLIENT_ID}
+    client-secret: ${GOOGLE_CLIENT_SECRET}
+    redirect-uri: ${GOOGLE_REDIRECT_URI}
 
 jwt:
-  secret: ${JWT_SECRET:crm-backend-secret-key-must-be-at-least-256-bits-long-for-hs256-crm-secret!}
+  secret: ${JWT_SECRET}
   access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:3600000}    # 1 hour in ms
   refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION:604800000} # 7 days in ms
 
 cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  allowed-origins: ${CORS_ALLOWED_ORIGINS}
 
-openai:
-  api-key: ${OPENAI_API_KEY:}
-  model: ${OPENAI_MODEL:gpt-4o-mini}
+auth:
+  cookie:
+    secure: ${AUTH_COOKIE_SECURE}
 
-gmail:
-  oauth:
-    client-id: ${GMAIL_OAUTH_CLIENT_ID:${GOOGLE_CLIENT_ID:google-client-id-placeholder}}
-    client-secret: ${GMAIL_OAUTH_CLIENT_SECRET:${GOOGLE_CLIENT_SECRET:google-client-secret-placeholder}}
-    redirect-uri: ${GMAIL_OAUTH_REDIRECT_URI:https://momentsbase.com/dashboard/customer/mail/google/callback}
-    token-encryption-key: ${GMAIL_TOKEN_ENCRYPTION_KEY:${JWT_SECRET:crm-backend-secret-key-must-be-at-least-256-bits-long-for-hs256-crm-secret!}}
-    scopes: ${GMAIL_OAUTH_SCOPES:openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/gmail.send,https://www.googleapis.com/auth/gmail.readonly}
-    state-ttl: ${GMAIL_OAUTH_STATE_TTL_SECONDS:600}s
-  read-receipt:
-    public-base-url: ${MAIL_PUBLIC_BASE_URL:http://localhost:8080}
-  push:
-    topic-name: ${GMAIL_PUSH_TOPIC_NAME:}
-    audience: ${GMAIL_PUSH_AUDIENCE:}
-    service-account-email: ${GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL:}
-    renew-cron: ${GMAIL_PUSH_RENEW_CRON:0 0 3 * * *}
-
-#logging:
-#  level:
-#    org.hibernate.SQL: DEBUG
-#    org.hibernate.orm.jdbc.bind: TRACE
+mail:
+  url: ${BACKEND_URL}

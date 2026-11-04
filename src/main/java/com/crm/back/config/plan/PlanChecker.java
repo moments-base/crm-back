@@ -1,6 +1,6 @@
 package com.crm.back.config.plan;
 
-import com.crm.back.data.repository.team.PlanType;
+import com.crm.back.data.entity.basic.PlanType;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

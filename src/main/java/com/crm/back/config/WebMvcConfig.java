@@ -1,9 +1,8 @@
 package com.crm.back.config;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import com.crm.back.secret.resolver.MemberArgumentResolver;
+import com.crm.back.secret.MemberArgumentResolver;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -28,11 +27,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        List<String> origins = new ArrayList<>(allowedOrigins);
-        origins.add("chrome-extension://*");
-
         registry.addMapping("/api/**")
-                .allowedOriginPatterns(origins.toArray(new String[0]))
+                .allowedOrigins(allowedOrigins.toArray(new String[0]))
                 .allowedMethods(
                         "GET",
                         "POST",

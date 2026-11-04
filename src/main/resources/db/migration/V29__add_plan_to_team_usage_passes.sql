@@ -1,2 +1,0 @@
-ALTER TABLE team_usage_passes
-    ADD COLUMN plan VARCHAR(20) NOT NULL DEFAULT 'FREE';

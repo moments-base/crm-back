@@ -25,8 +25,10 @@ public class ContactController {
     @Operation(summary = "문의 등록")
     @ApiResponse(responseCode = "201", description = "문의 등록 성공")
     @PostMapping
-    public ResponseEntity<Void> create(@Valid @RequestBody ContactCreateRequest request) {
-        contactService.create(request);
+    public ResponseEntity<Void> create(
+            @Valid @RequestBody ContactCreateRequest dto
+    ) {
+        contactService.create(dto);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

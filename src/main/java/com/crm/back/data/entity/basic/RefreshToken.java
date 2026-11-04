@@ -1,25 +1,12 @@
 package com.crm.back.data.entity.basic;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
-
+import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @SQLDelete(sql = "UPDATE refresh_tokens SET deleted = true WHERE id = ? AND deleted = false")
@@ -37,7 +24,7 @@ public class RefreshToken extends BaseEntity {
     private UUID id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "member_id", nullable = false, unique = true, comment = "연결된 회원")
+    @JoinColumn(name = "member_id", nullable = false, comment = "연결된 회원")
     private Member member;
 
     @Column(nullable = false, unique = true, length = 512, comment = "리프레시 토큰 문자열")
