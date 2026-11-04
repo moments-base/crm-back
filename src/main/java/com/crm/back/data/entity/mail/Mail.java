@@ -44,6 +44,10 @@ public class Mail extends BaseEntity {
     @Column(name = "view_count", nullable = false)
     private Integer viewCount = 0;
 
+    public void resetCount() {
+        this.viewCount = 0;
+    }
+
     public void addViewCount() {
         this.viewCount++;
     }

@@ -31,16 +31,17 @@ public class MailService {
     }
 
     @Transactional
-    public void updateMail(
+    public void sendMail(
             UUID trackingId,
             @PlanChecker UUID memberId,
             MailRequest.MailUpdateRequest dto
     ) {
         Mail mail = mailQueryAdapter.findMailByIdAndMemberId(trackingId, memberId);
         mail.update(dto.title(), dto.content());
+        mail.resetCount();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public void getTrackingImage(UUID trackingId) {
         Mail mail = mailQueryAdapter.findMail(trackingId);
         mail.addViewCount();
