@@ -1,10 +1,13 @@
 package com.crm.back.data.entity.basic;
 
+import com.crm.back.data.entity.contact.Contact;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -46,5 +49,9 @@ public class Member extends BaseEntity {
     @Column(nullable = false, length = 20)
     @Builder.Default
     private PlanType plan = PlanType.BASIC;
+
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<Contact> contacts = new ArrayList<>();
 
 }

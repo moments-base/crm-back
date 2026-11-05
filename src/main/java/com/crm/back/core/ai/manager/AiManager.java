@@ -7,6 +7,7 @@ import com.crm.back.core.ai.client.OpenAiResponse;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.UUID;
 
 @Facade
 @RequiredArgsConstructor
@@ -15,15 +16,16 @@ public class AiManager {
     private final OpenAiClient openAiClient;
     private final ToolManager toolManager;
 
-    public OpenAiRequest.Result generateResponse(List<OpenAiRequest.Input> input) {
+    public OpenAiRequest.Result generateResponse(List<OpenAiRequest.Input> input, UUID memberId) {
         List<OpenAiRequest.Tool> tools = toolManager.getTools();
+        AiToolContext toolContext = new AiToolContext(memberId);
 
         OpenAiResponse response = openAiClient.createResponse(input, tools, null);
         int toolCallRounds = 0;
 
         while (toolManager.hasToolCall(response)) {
             toolManager.validateToolCallRound(++toolCallRounds);
-            List<OpenAiRequest.Input> toolOutputs = toolManager.executeTools(response);
+            List<OpenAiRequest.Input> toolOutputs = toolManager.executeTools(response, toolContext);
 
             response = openAiClient.createResponse(toolOutputs, tools, response.id());
         }

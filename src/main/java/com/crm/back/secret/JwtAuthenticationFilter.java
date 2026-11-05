@@ -10,7 +10,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,7 +19,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Slf4j
 @Component
@@ -30,9 +28,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String LOGIN_MEMBER = "loginMember";
     private final JwtProvider jwtProvider;
     private final ObjectMapper objectMapper;
-
-    @Value("${cors.allowed-origins}")
-    private List<String> allowedOrigins;
 
     @Override
     protected void doFilterInternal(
@@ -79,7 +74,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws IOException {
         String origin = request.getHeader(HttpHeaders.ORIGIN);
 
-        if (origin != null && (allowedOrigins.contains(origin) || allowedOrigins.contains("*"))) {
+        if (origin != null) {
             response.setHeader("Access-Control-Allow-Origin", origin);
             response.setHeader("Access-Control-Allow-Credentials", "true");
             response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");

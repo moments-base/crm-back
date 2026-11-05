@@ -42,9 +42,6 @@ jwt:
   access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:3600000}    # 1 hour in ms
   refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION:604800000} # 7 days in ms
 
-cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS}
-
 auth:
   cookie:
     secure: ${AUTH_COOKIE_SECURE}

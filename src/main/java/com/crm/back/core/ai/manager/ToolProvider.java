@@ -1,6 +1,7 @@
 package com.crm.back.core.ai.manager;
 
 import com.crm.back.config.annotation.AiTool;
+import com.crm.back.config.annotation.AiMemberId;
 import com.crm.back.config.annotation.AiToolParam;
 import com.crm.back.config.exception.AiIntegrationException;
 import com.crm.back.core.ai.client.OpenAiRequest;
@@ -89,14 +90,14 @@ public class ToolProvider implements SmartInitializingSingleton {
         log.info("AI 도구 {}개가 등록되었습니다: {}", tools.size(), registeredTools.keySet());
     }
 
-    public String execute(String toolName, String rawArguments) {
+    public String execute(String toolName, String rawArguments, AiToolContext context) {
         RegisteredTool registeredTool = registeredTools.get(toolName);
         if (registeredTool == null) {
             throw new AiIntegrationException("허용되지 않은 AI 도구 호출입니다: " + toolName);
         }
 
         try {
-            Object[] arguments = resolveArguments(registeredTool.method(), rawArguments);
+            Object[] arguments = resolveArguments(registeredTool.method(), rawArguments, context);
             Object result = registeredTool.method().invoke(registeredTool.bean(), arguments);
             return objectMapper.writeValueAsString(result);
         } catch (IllegalAccessException | JsonProcessingException | IllegalArgumentException e) {
@@ -139,6 +140,11 @@ public class ToolProvider implements SmartInitializingSingleton {
         List<String> required = new ArrayList<>();
 
         for (Parameter parameter : method.getParameters()) {
+            if (parameter.isAnnotationPresent(AiMemberId.class)) {
+                validateMemberIdParameter(parameter);
+                continue;
+            }
+
             if (!parameter.isNamePresent()) {
                 throw new IllegalStateException(
                         "@AiTool 매개변수 이름을 확인할 수 없습니다. -parameters 설정이 필요합니다: " + method
@@ -247,7 +253,11 @@ public class ToolProvider implements SmartInitializingSingleton {
         return schema;
     }
 
-    private Object[] resolveArguments(Method method, String rawArguments) throws JsonProcessingException {
+    private Object[] resolveArguments(
+            Method method,
+            String rawArguments,
+            AiToolContext context
+    ) throws JsonProcessingException {
         String argumentsJson = StringUtils.hasText(rawArguments) ? rawArguments : "{}";
         JsonNode arguments = objectMapper.readTree(argumentsJson);
         if (arguments == null || !arguments.isObject()) {
@@ -258,6 +268,15 @@ public class ToolProvider implements SmartInitializingSingleton {
         Object[] resolvedArguments = new Object[parameters.length];
         for (int index = 0; index < parameters.length; index++) {
             Parameter parameter = parameters[index];
+            if (parameter.isAnnotationPresent(AiMemberId.class)) {
+                validateMemberIdParameter(parameter);
+                if (context == null || context.memberId() == null) {
+                    throw new AiIntegrationException("인증된 회원 정보 없이 AI 도구를 실행할 수 없습니다.");
+                }
+                resolvedArguments[index] = context.memberId();
+                continue;
+            }
+
             AiToolParam metadata = parameter.getAnnotation(AiToolParam.class);
             boolean required = metadata == null || metadata.required();
             JsonNode value = arguments.get(parameter.getName());
@@ -276,6 +295,15 @@ public class ToolProvider implements SmartInitializingSingleton {
             );
         }
         return resolvedArguments;
+    }
+
+    private void validateMemberIdParameter(Parameter parameter) {
+        if (parameter.getType() != UUID.class) {
+            throw new IllegalStateException("@AiMemberId 매개변수는 UUID 타입이어야 합니다: " + parameter);
+        }
+        if (parameter.isAnnotationPresent(AiToolParam.class)) {
+            throw new IllegalStateException("@AiMemberId와 @AiToolParam은 함께 사용할 수 없습니다: " + parameter);
+        }
     }
 
     private record RegisteredTool(Object bean, Method method, OpenAiRequest.Tool definition) {

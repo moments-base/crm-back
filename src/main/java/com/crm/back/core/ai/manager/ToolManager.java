@@ -29,10 +29,10 @@ public class ToolManager {
                 .anyMatch(output -> FUNCTION_CALL_TYPE.equals(output.type()));
     }
 
-    public List<OpenAiRequest.Input> executeTools(OpenAiResponse response) {
+    public List<OpenAiRequest.Input> executeTools(OpenAiResponse response, AiToolContext context) {
         return response.output().stream()
                 .filter(output -> FUNCTION_CALL_TYPE.equals(output.type()))
-                .map(this::executeTool)
+                .map(output -> executeTool(output, context))
                 .map(output -> (OpenAiRequest.Input) output)
                 .toList();
     }
@@ -43,8 +43,11 @@ public class ToolManager {
         }
     }
 
-    private OpenAiRequest.FunctionCallOutput executeTool(OpenAiResponse.OutputItem functionCall) {
-        String output = toolProvider.execute(functionCall.name(), functionCall.arguments());
+    private OpenAiRequest.FunctionCallOutput executeTool(
+            OpenAiResponse.OutputItem functionCall,
+            AiToolContext context
+    ) {
+        String output = toolProvider.execute(functionCall.name(), functionCall.arguments(), context);
         return OpenAiRequest.FunctionCallOutput.builder()
                 .type(FUNCTION_CALL_OUTPUT_TYPE)
                 .callId(functionCall.callId())
