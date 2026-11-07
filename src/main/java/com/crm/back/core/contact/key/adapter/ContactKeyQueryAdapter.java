@@ -1,11 +1,11 @@
-package com.crm.back.core.key.adapter;
+package com.crm.back.core.contact.key.adapter;
 
 import com.crm.back.config.annotation.QueryAdapter;
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.data.entity.basic.Member;
-import com.crm.back.data.entity.contact.MemberKey;
+import com.crm.back.data.entity.contact.ContactKey;
 import com.crm.back.data.repository.basic.MemberRepository;
-import com.crm.back.data.repository.contact.MemberKeyRepository;
+import com.crm.back.data.repository.contact.ContactKeyRepository;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
@@ -13,9 +13,9 @@ import java.util.UUID;
 
 @QueryAdapter
 @RequiredArgsConstructor
-public class KeyQueryAdapter {
+public class ContactKeyQueryAdapter {
 
-    private final MemberKeyRepository memberKeyRepository;
+    private final ContactKeyRepository contactKeyRepository;
     private final MemberRepository memberRepository;
 
     public Member findMember(UUID memberId) {
@@ -23,12 +23,12 @@ public class KeyQueryAdapter {
                 .orElseThrow(() -> new EntityNotFoundException("회원을 찾을 수 없습니다."));
     }
 
-    public MemberKey findKey(UUID keyId, UUID memberId) {
-        return memberKeyRepository.findByIdAndMemberId(keyId, memberId)
+    public ContactKey findContactKey(UUID contactKeyId, UUID memberId) {
+        return contactKeyRepository.findByIdAndMemberId(contactKeyId, memberId)
                 .orElseThrow(() -> new EntityNotFoundException("문의 키를 찾을 수 없습니다."));
     }
 
-    public List<MemberKey> findKeys(UUID memberId) {
-        return memberKeyRepository.findAllByMemberIdOrderByCreatedAtDesc(memberId);
+    public List<ContactKey> findContactKeys(UUID memberId) {
+        return contactKeyRepository.findAllByMemberIdOrderByCreatedAtDesc(memberId);
     }
 }

@@ -1,13 +1,12 @@
-package com.crm.back.core.contact.service;
+package com.crm.back.core.contact.contant.service;
 
 import com.crm.back.config.annotation.AiMemberId;
 import com.crm.back.config.annotation.AiTool;
 import com.crm.back.config.annotation.AiToolParam;
-import com.crm.back.core.contact.adapter.ContactCommandAdapter;
-import com.crm.back.core.contact.adapter.ContactQueryAdapter;
-import com.crm.back.core.contact.controller.dto.ContactCreateRequest;
-import com.crm.back.core.contact.controller.dto.ContactResponse;
-import com.crm.back.core.contact.controller.dto.ContactUpdateRequest;
+import com.crm.back.core.contact.contant.adapter.ContactCommandAdapter;
+import com.crm.back.core.contact.contant.adapter.ContactQueryAdapter;
+import com.crm.back.core.contact.contant.controller.dto.ContactCreateRequest;
+import com.crm.back.core.contact.contant.controller.dto.ContactResponse;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.contact.Contact;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +27,7 @@ public class ContactService {
 
     @Transactional
     public void createContact(String key, ContactCreateRequest request) {
-        Member member = contactQueryAdapter.findMemberByMemberKey(key);
+        Member member = contactQueryAdapter.findMemberByContactKey(key);
         Contact contact = Contact.builder()
                 .member(member)
                 .source(request.source())
@@ -63,25 +62,5 @@ public class ContactService {
             @AiMemberId UUID memberId
     ) {
         return ContactResponse.from(contactQueryAdapter.findContact(contactId, memberId));
-    }
-
-    @Transactional
-    public ContactResponse updateContact(UUID contactId, UUID memberId, ContactUpdateRequest request) {
-        Contact contact = contactQueryAdapter.findContact(contactId, memberId);
-        contact.update(
-                request.source(),
-                request.content(),
-                request.externalId(),
-                request.customer(),
-                request.metadata(),
-                request.rawData()
-        );
-        return ContactResponse.from(contact);
-    }
-
-    @Transactional
-    public void deleteContact(UUID contactId, UUID memberId) {
-        Contact contact = contactQueryAdapter.findContact(contactId, memberId);
-        contactCommandAdapter.delete(contact);
     }
 }

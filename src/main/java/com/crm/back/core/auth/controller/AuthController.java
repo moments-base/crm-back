@@ -4,6 +4,7 @@ import com.crm.back.config.exception.OAuthException;
 import com.crm.back.core.auth.controller.dto.AuthResult;
 import com.crm.back.core.auth.controller.dto.GoogleLoginRequest;
 import com.crm.back.core.auth.controller.dto.UserResponse;
+import com.crm.back.core.auth.controller.dto.UserUpdateRequest;
 import com.crm.back.core.auth.service.AuthService;
 import com.crm.back.core.auth.util.CookieUtils;
 import com.crm.back.secret.AuthMember;
@@ -126,6 +127,28 @@ public class AuthController {
     public ResponseEntity<UserResponse> getCurrentUser(
             @AuthMember AuthMemberData member
     ) {
-        return ResponseEntity.ok(UserResponse.from(member));
+        return ResponseEntity.ok(authService.getCurrentUser(member.id()));
+    }
+
+    @Operation(summary = "현재 사용자 정보 수정")
+    @PutMapping("/me")
+    public ResponseEntity<UserResponse> updateCurrentUser(
+            @AuthMember AuthMemberData member,
+            @Valid @RequestBody UserUpdateRequest request
+    ) {
+        return ResponseEntity.ok(authService.updateCurrentUser(member.id(), request));
+    }
+
+    @Operation(summary = "현재 사용자 삭제")
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteCurrentUser(
+            @AuthMember AuthMemberData member
+    ) {
+        authService.deleteCurrentUser(member.id());
+        ResponseCookie deleteCookie = CookieUtils.deleteRefreshTokenCookie(secureRefreshCookie);
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, deleteCookie.toString())
+                .build();
     }
 }

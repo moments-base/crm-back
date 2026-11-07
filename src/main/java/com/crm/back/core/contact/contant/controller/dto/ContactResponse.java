@@ -1,6 +1,7 @@
-package com.crm.back.core.contact.controller.dto;
+package com.crm.back.core.contact.contant.controller.dto;
 
 import com.crm.back.data.entity.contact.Contact;
+import com.crm.back.data.entity.contact.ContactStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
@@ -16,6 +17,7 @@ public record ContactResponse(
         String source,
         String content,
         String externalId,
+        ContactStatus status,
         Map<String, Object> customer,
         Map<String, Object> metadata,
         Map<String, Object> rawData,
@@ -29,6 +31,7 @@ public record ContactResponse(
                 .source(contact.getSource())
                 .content(contact.getContent())
                 .externalId(contact.getExternalId())
+                .status(contact.getStatus())
                 .customer(contact.getCustomer())
                 .metadata(contact.getMetadata())
                 .rawData(contact.getRawData())

@@ -1,4 +1,4 @@
-package com.crm.back.core.contact.controller.dto;
+package com.crm.back.core.contact.contant.controller.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -6,8 +6,8 @@ import jakarta.validation.constraints.Size;
 
 import java.util.Map;
 
-@Schema(description = "문의 수정 요청")
-public record ContactUpdateRequest(
+@Schema(description = "문의 생성 요청")
+public record ContactCreateRequest(
         @NotBlank(message = "문의 채널은 필수입니다.")
         @Size(max = 255, message = "문의 채널은 255자 이하여야 합니다.")
         @Schema(description = "문의가 발생한 채널", example = "EMAIL")

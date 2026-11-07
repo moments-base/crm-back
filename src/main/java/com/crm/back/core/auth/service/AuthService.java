@@ -7,6 +7,7 @@ import com.crm.back.core.auth.controller.dto.AuthResult;
 import com.crm.back.core.auth.controller.dto.GoogleTokenResponse;
 import com.crm.back.core.auth.controller.dto.GoogleUserInfo;
 import com.crm.back.core.auth.controller.dto.UserResponse;
+import com.crm.back.core.auth.controller.dto.UserUpdateRequest;
 import com.crm.back.core.auth.service.client.GoogleOAuthClient;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.RefreshToken;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -81,5 +83,22 @@ public class AuthService {
         if (refreshTokenValue != null && !refreshTokenValue.isBlank()) {
             authCommandAdapter.logout(refreshTokenValue);
         }
+    }
+
+    public UserResponse getCurrentUser(UUID memberId) {
+        return UserResponse.from(authQueryAdapter.findMember(memberId));
+    }
+
+    @Transactional
+    public UserResponse updateCurrentUser(UUID memberId, UserUpdateRequest request) {
+        Member member = authQueryAdapter.findMember(memberId);
+        member.updateProfile(request.name(), request.picture());
+        return UserResponse.from(member);
+    }
+
+    @Transactional
+    public void deleteCurrentUser(UUID memberId) {
+        Member member = authQueryAdapter.findMember(memberId);
+        authCommandAdapter.deleteMember(member);
     }
 }

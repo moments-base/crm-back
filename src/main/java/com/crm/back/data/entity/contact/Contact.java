@@ -45,6 +45,11 @@ public class Contact extends BaseEntity {
     @Column(name = "external_id", length = 255, comment = "외부 플랫폼에서 사용하는 문의 ID")
     private String externalId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, comment = "문의 처리 상태")
+    @Builder.Default
+    private ContactStatus status = ContactStatus.PENDING;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", comment = "문의한 고객의 식별 정보")
     private Map<String, Object> customer;
@@ -68,6 +73,7 @@ public class Contact extends BaseEntity {
             String source,
             String content,
             String externalId,
+            ContactStatus status,
             Map<String, Object> customer,
             Map<String, Object> metadata,
             Map<String, Object> rawData
@@ -75,6 +81,7 @@ public class Contact extends BaseEntity {
         this.source = source;
         this.content = content;
         this.externalId = externalId;
+        this.status = status;
         this.customer = customer;
         this.metadata = metadata != null ? metadata : new LinkedHashMap<>();
         this.rawData = rawData != null ? rawData : new LinkedHashMap<>();

@@ -1,4 +1,4 @@
-package com.crm.back.core.contact.adapter;
+package com.crm.back.core.contact.contant.adapter;
 
 import com.crm.back.config.annotation.CommandAdapter;
 import com.crm.back.data.entity.contact.Contact;
@@ -15,7 +15,4 @@ public class ContactCommandAdapter {
         contactRepository.save(contact);
     }
 
-    public void delete(Contact contact) {
-        contactRepository.delete(contact);
-    }
 }

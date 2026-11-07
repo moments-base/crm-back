@@ -30,6 +30,12 @@ public class AuthCommandAdapter {
         refreshTokenRepository.delete(refreshToken);
     }
 
+    public void deleteMember(Member member) {
+        refreshTokenRepository.findByMember(member)
+                .ifPresent(refreshTokenRepository::delete);
+        memberRepository.delete(member);
+    }
+
     public void saveOrUpdateRefreshToken(Member member, String refreshToken, LocalDateTime expiryDate) {
         RefreshToken refreshTokenEntity = refreshTokenRepository.findByMember(member)
                 .map(existingToken -> {
