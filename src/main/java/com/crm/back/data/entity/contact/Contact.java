@@ -69,21 +69,8 @@ public class Contact extends BaseEntity {
     )
     private Map<String, Object> rawData = new LinkedHashMap<>();
 
-    public void update(
-            String source,
-            String content,
-            String externalId,
-            ContactStatus status,
-            Map<String, Object> customer,
-            Map<String, Object> metadata,
-            Map<String, Object> rawData
-    ) {
-        this.source = source;
-        this.content = content;
-        this.externalId = externalId;
+    public void updateStatus(ContactStatus status) {
         this.status = status;
-        this.customer = customer;
-        this.metadata = metadata != null ? metadata : new LinkedHashMap<>();
-        this.rawData = rawData != null ? rawData : new LinkedHashMap<>();
     }
+
 }

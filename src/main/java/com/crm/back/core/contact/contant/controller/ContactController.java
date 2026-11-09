@@ -2,6 +2,7 @@ package com.crm.back.core.contact.contant.controller;
 
 import com.crm.back.core.contact.contant.controller.dto.ContactCreateRequest;
 import com.crm.back.core.contact.contant.controller.dto.ContactResponse;
+import com.crm.back.core.contact.contant.controller.dto.ContactStatusUpdateRequest;
 import com.crm.back.core.contact.contant.service.ContactService;
 import com.crm.back.secret.AuthMember;
 import com.crm.back.secret.AuthMemberData;
@@ -49,5 +50,15 @@ public class ContactController {
             @AuthMember AuthMemberData member
     ) {
         return ResponseEntity.ok(contactService.getContact(contactId, member.id()));
+    }
+
+    @Operation(summary = "문의 상태 변경")
+    @PatchMapping("/{contactId}/status")
+    public ResponseEntity<ContactResponse> updateContactStatus(
+            @PathVariable UUID contactId,
+            @AuthMember AuthMemberData member,
+            @Valid @RequestBody ContactStatusUpdateRequest request
+    ) {
+        return ResponseEntity.ok(contactService.updateContactStatus(contactId, member.id(), request));
     }
 }

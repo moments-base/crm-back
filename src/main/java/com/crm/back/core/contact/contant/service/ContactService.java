@@ -7,6 +7,7 @@ import com.crm.back.core.contact.contant.adapter.ContactCommandAdapter;
 import com.crm.back.core.contact.contant.adapter.ContactQueryAdapter;
 import com.crm.back.core.contact.contant.controller.dto.ContactCreateRequest;
 import com.crm.back.core.contact.contant.controller.dto.ContactResponse;
+import com.crm.back.core.contact.contant.controller.dto.ContactStatusUpdateRequest;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.contact.Contact;
 import lombok.RequiredArgsConstructor;
@@ -62,5 +63,16 @@ public class ContactService {
             @AiMemberId UUID memberId
     ) {
         return ContactResponse.from(contactQueryAdapter.findContact(contactId, memberId));
+    }
+
+    @Transactional
+    public ContactResponse updateContactStatus(
+            UUID contactId,
+            UUID memberId,
+            ContactStatusUpdateRequest request
+    ) {
+        Contact contact = contactQueryAdapter.findContact(contactId, memberId);
+        contact.updateStatus(request.status());
+        return ContactResponse.from(contact);
     }
 }
