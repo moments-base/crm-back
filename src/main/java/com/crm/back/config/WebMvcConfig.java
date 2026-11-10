@@ -9,7 +9,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
@@ -22,13 +21,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final MemberArgumentResolver memberArgumentResolver;
 
-    @Value("${cors.allowed-origins}")
-    private List<String> allowedOrigins;
-
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
-                .allowedOrigins(allowedOrigins.toArray(new String[0]))
+                .allowedOriginPatterns("*")
                 .allowedMethods(
                         "GET",
                         "POST",

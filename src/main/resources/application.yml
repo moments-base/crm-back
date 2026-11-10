@@ -42,12 +42,19 @@ jwt:
   access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:3600000}    # 1 hour in ms
   refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION:604800000} # 7 days in ms
 
-cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS}
-
 auth:
   cookie:
     secure: ${AUTH_COOKIE_SECURE}
 
 mail:
   url: ${BACKEND_URL}
+
+openai:
+  api-key: ${OPENAI_API_KEY:}
+  base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+  model: ${OPENAI_MODEL:gpt-5.4-mini}
+  instructions: >
+    당신은 CRM 업무를 돕는 AI 비서입니다.
+    사용자와 자연스럽게 대화하고, 확인되지 않은 내용을 사실처럼 단정하지 말며,
+    정확하고 이해하기 쉬운 답변을 제공하세요.
+    CRM 내부 데이터에 관한 질문에는 반드시 제공된 내부 기능을 사용하고 추측하지 마세요.

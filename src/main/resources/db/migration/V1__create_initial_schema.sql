@@ -6,6 +6,7 @@ CREATE TABLE members (
     provider VARCHAR(255) NOT NULL,
     provider_id VARCHAR(255) NOT NULL,
     role VARCHAR(255) NOT NULL,
+    plan VARCHAR(20) NOT NULL,
     created_at TIMESTAMP(6),
     updated_at TIMESTAMP(6),
     deleted BOOLEAN NOT NULL DEFAULT FALSE,
@@ -25,20 +26,5 @@ CREATE TABLE refresh_tokens (
     CONSTRAINT uk_refresh_tokens_token UNIQUE (token)
 );
 
-CREATE TABLE contacts (
-    id UUID NOT NULL,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(320) NOT NULL,
-    type VARCHAR(30) NOT NULL,
-    content TEXT NOT NULL,
-    created_at TIMESTAMP(6),
-    updated_at TIMESTAMP(6),
-    deleted BOOLEAN NOT NULL DEFAULT FALSE,
-    CONSTRAINT pk_contacts PRIMARY KEY (id)
-);
-
 CREATE INDEX idx_members_provider_provider_id
     ON members (provider, provider_id);
-
-CREATE INDEX idx_contacts_created_at
-    ON contacts (created_at DESC);

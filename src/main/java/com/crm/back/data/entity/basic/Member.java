@@ -1,6 +1,7 @@
 package com.crm.back.data.entity.basic;
 
-import com.crm.back.data.entity.mail.Mail;
+import com.crm.back.data.entity.contact.Contact;
+import com.crm.back.data.entity.contact.ContactKey;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLDelete;
@@ -50,8 +51,17 @@ public class Member extends BaseEntity {
     @Builder.Default
     private PlanType plan = PlanType.BASIC;
 
-    @OneToMany(mappedBy = "member", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<Mail> mailList = new ArrayList<>();
+    private List<Contact> contacts = new ArrayList<>();
+
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<ContactKey> contactKeys = new ArrayList<>();
+
+    public void updateProfile(String name, String picture) {
+        this.name = name;
+        this.picture = picture;
+    }
 
 }

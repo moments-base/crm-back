@@ -20,9 +20,9 @@ Google OAuth 토큰과 서비스 JWT는 서로 다르다. `chrome.identity.getAu
 | `GET /api/auth/me` | 서비스 Bearer JWT로 현재 회원 조회 |
 | `POST /api/auth/refresh` | refreshToken 쿠키로 Access JWT 재발급 및 Refresh Token 회전 |
 | `POST /api/auth/logout` | Refresh Token 삭제 및 쿠키 만료 |
-| `POST /api/mail/images` | Bearer JWT 및 플랜 검사. 요청 본문 없이 회원 소유 Mail 생성. 201과 `{ "trackingId": "UUID" }` 반환 |
-| `PATCH /api/mail/{trackingId}` | Bearer JWT 및 플랜·소유자 검사. JSON의 title/content 저장 후 204 반환 |
-| `GET /api/mail/tracking-images/{trackingId}` | 로그인 파라미터 없이 메일 조회·조회수 증가 메서드 호출 후 204. 실제 이미지 반환은 미구현 |
+| `POST /api/mailCampaign/images` | Bearer JWT 및 플랜 검사. 요청 본문 없이 회원 소유 Mail 생성. 201과 `{ "trackingId": "UUID" }` 반환 |
+| `PATCH /api/mailCampaign/{trackingId}` | Bearer JWT 및 플랜·소유자 검사. JSON의 title/content 저장 후 204 반환 |
+| `GET /api/mailCampaign/tracking-images/{trackingId}` | 로그인 파라미터 없이 메일 조회·조회수 증가 메서드 호출 후 204. 실제 이미지 반환은 미구현 |
 
 생성 응답은 trackingId만 포함한다. 확장 프로그램이 고정된 API 주소와 trackingId로 이미지 URL을 조합한다. POST 경로는 `/images`, 공개 GET 경로는 `/tracking-images/{trackingId}`로 서로 다르다.
 
@@ -47,7 +47,7 @@ GET 서비스는 현재 `@Transactional(readOnly = true)` 안에서 `addViewCoun
   "action": { "default_popup": "popup.html" },
   "content_scripts": [
     {
-      "matches": ["https://mail.google.com/*"],
+      "matches": ["https://mailCampaign.google.com/*"],
       "js": ["content.js"],
       "run_at": "document_idle"
     }
@@ -94,7 +94,7 @@ Access JWT는 `chrome.storage.session`에 저장한다. 이 저장소는 기본�
 생성 API:
 
 ```http
-POST /api/mail/images
+POST /api/mailCampaign/images
 Authorization: Bearer <서비스 Access JWT>
 ```
 
@@ -109,7 +109,7 @@ Authorization: Bearer <서비스 Access JWT>
 제목·본문 저장 요청:
 
 ```http
-PATCH /api/mail/918dbba7-e4d8-4c47-a435-087191240af2
+PATCH /api/mailCampaign/918dbba7-e4d8-4c47-a435-087191240af2
 Authorization: Bearer <서비스 Access JWT>
 Content-Type: application/json
 ```
@@ -125,11 +125,11 @@ Content-Type: application/json
 
 제목 길이 검증 실패는 400, 플랜 불충족은 402, 다른 회원의 메일 또는 없는 메일 수정은 현재 403이다. 권한·검증 실패에는 자동 갱신을 반복하지 않는다.
 
-이미지 URL은 `https://api.example.com/api/mail/tracking-images/<trackingId>`로 만든다. 수신자의 메일 클라이언트 요청에는 JWT를 첨부하지 않는다. 현재 GET은 204를 반환한다. 추후 `200`, `Content-Type: image/gif`, 실제 1×1 투명 GIF 바이트와 캐시 억제 헤더를 반환하고 조회수를 안전하게 저장해야 한다. 이미지 호출로 회원 정보나 기록 목록을 반환하지 않는다.
+이미지 URL은 `https://api.example.com/api/mailCampaign/tracking-images/<trackingId>`로 만든다. 수신자의 메일 클라이언트 요청에는 JWT를 첨부하지 않는다. 현재 GET은 204를 반환한다. 추후 `200`, `Content-Type: image/gif`, 실제 1×1 투명 GIF 바이트와 캐시 억제 헤더를 반환하고 조회수를 안전하게 저장해야 한다. 이미지 호출로 회원 정보나 기록 목록을 반환하지 않는다.
 
 ## 6. 확장 프로그램의 요청·삽입 흐름
 
-사용자가 Gmail 작성창에서 추적 버튼을 누르면 content.js가 워커에 `{ type: "CREATE_TRACKING_IMAGE" }`를 보낸다. 워커는 sender.id가 자신의 확장 ID인지, sender.url의 origin이 정확히 `https://mail.google.com`인지 검증한다. 전달받은 임의 URL을 대신 fetch하는 기능은 만들지 않는다.
+사용자가 Gmail 작성창에서 추적 버튼을 누르면 content.js가 워커에 `{ type: "CREATE_TRACKING_IMAGE" }`를 보낸다. 워커는 sender.id가 자신의 확장 ID인지, sender.url의 origin이 정확히 `https://mailCampaign.google.com`인지 검증한다. 전달받은 임의 URL을 대신 fetch하는 기능은 만들지 않는다.
 
 워커에서 사용할 생성·수정 요청 예시:
 
@@ -144,7 +144,7 @@ async function authHeaders() {
 }
 
 async function createTrackingImage() {
-  const response = await fetch(`${API_BASE}/api/mail/images`, {
+  const response = await fetch(`${API_BASE}/api/mailCampaign/images`, {
     method: "POST",
     headers: await authHeaders(),
     credentials: "omit"
@@ -157,7 +157,7 @@ async function createTrackingImage() {
   }
   return {
     trackingId,
-    imageUrl: `${API_BASE}/api/mail/tracking-images/${trackingId}`
+    imageUrl: `${API_BASE}/api/mailCampaign/tracking-images/${trackingId}`
   };
 }
 
@@ -168,7 +168,7 @@ async function updateMail(trackingId, title, content) {
   if (typeof title !== "string" || title.length > 255 || typeof content !== "string") {
     throw new Error("INVALID_MAIL_CONTENT");
   }
-  const response = await fetch(`${API_BASE}/api/mail/${trackingId}`, {
+  const response = await fetch(`${API_BASE}/api/mailCampaign/${trackingId}`, {
     method: "PATCH",
     headers: { ...await authHeaders(), "Content-Type": "application/json" },
     credentials: "omit",
