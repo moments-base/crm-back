@@ -19,7 +19,8 @@ public record OpenAiRequest(
         List<Input> input,
         boolean store,
         List<Tool> tools,
-        @JsonProperty("previous_response_id") String previousResponseId
+        @JsonProperty("previous_response_id") String previousResponseId,
+        Boolean stream
 ) {
     public sealed interface Input permits Message, FunctionCallOutput {
     }
