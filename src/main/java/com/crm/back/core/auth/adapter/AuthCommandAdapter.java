@@ -4,8 +4,10 @@ import com.crm.back.config.annotation.CommandAdapter;
 import com.crm.back.config.exception.OAuthException;
 import com.crm.back.core.auth.controller.dto.GoogleUserInfo;
 import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.basic.MemberEntitlement;
 import com.crm.back.data.entity.basic.RefreshToken;
 import com.crm.back.data.entity.basic.Role;
+import com.crm.back.data.repository.basic.MemberEntitlementRepository;
 import com.crm.back.data.repository.basic.MemberRepository;
 import com.crm.back.data.repository.basic.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +19,7 @@ import java.time.LocalDateTime;
 public class AuthCommandAdapter {
 
     private final MemberRepository memberRepository;
-
+    private final MemberEntitlementRepository memberEntitlementRepository;
     private final RefreshTokenRepository refreshTokenRepository;
 
     public void expired(RefreshToken refreshToken) {
@@ -67,7 +69,13 @@ public class AuthCommandAdapter {
                             .role(Role.ROLE_MEMBER)
                             .build();
 
-                    return memberRepository.save(newMember);
+                    Member savedMember = memberRepository.save(newMember);
+                    MemberEntitlement entitlement = MemberEntitlement.builder()
+                            .member(savedMember)
+                            .build();
+                    memberEntitlementRepository.save(entitlement);
+
+                    return savedMember;
                 });
     }
 

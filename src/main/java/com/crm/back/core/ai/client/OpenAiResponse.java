@@ -10,7 +10,9 @@ import java.util.List;
 @Builder
 public record OpenAiResponse(
         String id,
-        List<OutputItem> output
+        String model,
+        List<OutputItem> output,
+        Usage usage
 ) {
     @JsonIgnoreProperties(ignoreUnknown = true)
     @Builder
@@ -28,6 +30,32 @@ public record OpenAiResponse(
     public record OutputContent(
             String type,
             String text
+    ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    @Builder
+    public record Usage(
+            @JsonProperty("input_tokens") long inputTokens,
+            @JsonProperty("input_tokens_details") InputTokenDetails inputTokenDetails,
+            @JsonProperty("output_tokens") long outputTokens,
+            @JsonProperty("output_tokens_details") OutputTokenDetails outputTokenDetails,
+            @JsonProperty("total_tokens") long totalTokens
+    ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    @Builder
+    public record InputTokenDetails(
+            @JsonProperty("cached_tokens") long cachedTokens,
+            @JsonProperty("cache_write_tokens") long cacheWriteTokens
+    ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    @Builder
+    public record OutputTokenDetails(
+            @JsonProperty("reasoning_tokens") long reasoningTokens
     ) {
     }
 }

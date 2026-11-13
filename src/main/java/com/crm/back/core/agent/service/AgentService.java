@@ -1,8 +1,10 @@
 package com.crm.back.core.agent.service;
 
+import com.crm.back.core.agent.adapter.AgentQueryAdapter;
 import com.crm.back.core.agent.controller.dto.AgentChatRequest;
 import com.crm.back.core.ai.client.OpenAiRequest;
 import com.crm.back.core.ai.manager.AiManager;
+import com.crm.back.data.entity.basic.Member;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -21,16 +23,19 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AgentService {
 
+    private final AgentQueryAdapter agentQueryAdapter;
     private final AiManager aiManager;
 
     public SseEmitter streamChat(AgentChatRequest request, UUID memberId) {
+        agentQueryAdapter.validateAiUsageLimit(memberId);
+        Member member = agentQueryAdapter.findMember(memberId);
         SseEmitter emitter = new SseEmitter(0L);
 
         Thread.startVirtualThread(() -> {
             try {
                 String responseId = aiManager.streamResponse(
                         createInput(request),
-                        memberId,
+                        member,
                         delta -> sendDelta(emitter, delta)
                 );
                 emitter.send(SseEmitter.event()
