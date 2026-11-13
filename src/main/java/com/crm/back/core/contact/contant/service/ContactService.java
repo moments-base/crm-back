@@ -42,13 +42,25 @@ public class ContactService {
        contactCommandAdapter.save(contact);
     }
 
+    @Transactional(readOnly = true)
+    public List<ContactResponse> getContacts(UUID memberId) {
+        contactQueryAdapter.validateContactLimit(memberId);
+        return contactQueryAdapter.findContacts(memberId).stream()
+                .map(ContactResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ContactResponse getContact(UUID contactId, UUID memberId) {
+        contactQueryAdapter.validateContactLimit(memberId);
+        return ContactResponse.from(contactQueryAdapter.findContact(contactId, memberId));
+    }
+
     @AiTool(
             name = "get_member_contacts",
             description = "회원에게 등록된 문의 목록을 최신순으로 조회합니다."
     )
-    public List<ContactResponse> getContacts(
-            @AiMemberId UUID memberId
-    ) {
+    public List<ContactResponse> getContactsForAi(@AiMemberId UUID memberId) {
         return contactQueryAdapter.findContacts(memberId).stream()
                 .map(ContactResponse::from)
                 .toList();
@@ -58,7 +70,7 @@ public class ContactService {
             name = "get_member_contact",
             description = "회원에게 등록된 특정 문의의 상세 정보를 조회합니다."
     )
-    public ContactResponse getContact(
+    public ContactResponse getContactForAi(
             @AiToolParam(description = "조회할 문의의 UUID") UUID contactId,
             @AiMemberId UUID memberId
     ) {

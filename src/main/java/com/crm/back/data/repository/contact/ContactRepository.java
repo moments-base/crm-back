@@ -12,4 +12,6 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
     List<Contact> findAllByMemberIdOrderByCreatedAtDesc(UUID memberId);
 
     Optional<Contact> findByIdAndMemberId(UUID id, UUID memberId);
+
+    long countByMemberId(UUID memberId);
 }
