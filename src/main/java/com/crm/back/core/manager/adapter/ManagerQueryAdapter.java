@@ -2,6 +2,7 @@ package com.crm.back.core.manager.adapter;
 
 import com.crm.back.config.annotation.QueryAdapter;
 import com.crm.back.config.exception.EntityNotFoundException;
+import com.crm.back.core.ai.AiUsagePeriod;
 import com.crm.back.data.entity.basic.MemberEntitlement;
 import com.crm.back.data.repository.ai.AiUsageRecordRepository;
 import com.crm.back.data.repository.basic.MemberEntitlementRepository;
@@ -25,7 +26,12 @@ public class ManagerQueryAdapter {
     }
 
     public BigDecimal getAiUsageCostUsd(UUID memberId) {
-        return aiUsageRecordRepository.sumCostUsdByMemberId(memberId);
+        AiUsagePeriod period = AiUsagePeriod.currentWeek();
+        return aiUsageRecordRepository.sumCostUsdByMemberIdAndPeriod(
+                memberId,
+                period.start(),
+                period.end()
+        );
     }
 
     public long getContactCount(UUID memberId) {

@@ -3,6 +3,7 @@ package com.crm.back.core.agent.adapter;
 import com.crm.back.config.annotation.QueryAdapter;
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.PaymentRequiredException;
+import com.crm.back.core.ai.AiUsagePeriod;
 import com.crm.back.core.ai.AiUsageUnit;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.MemberEntitlement;
@@ -30,7 +31,12 @@ public class AgentQueryAdapter {
     public void validateAiUsageLimit(UUID memberId) {
         MemberEntitlement entitlement = memberEntitlementRepository.findByMemberId(memberId)
                 .orElseThrow(() -> new EntityNotFoundException("사용권 정보를 찾을 수 없습니다."));
-        BigDecimal aiUsage = aiUsageRecordRepository.sumCostUsdByMemberId(memberId);
+        AiUsagePeriod period = AiUsagePeriod.currentWeek();
+        BigDecimal aiUsage = aiUsageRecordRepository.sumCostUsdByMemberIdAndPeriod(
+                memberId,
+                period.start(),
+                period.end()
+        );
 
         BigDecimal aiUsageLimitUsd = AiUsageUnit.toUsd(entitlement.getAiUsageLimit());
 

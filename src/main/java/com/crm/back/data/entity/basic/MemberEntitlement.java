@@ -41,11 +41,11 @@ public class MemberEntitlement extends BaseEntity {
 
     @Builder.Default
     @Column(name = "contact_storage_limit", nullable = false)
-    private int contactStorageLimit = 50;
+    private int contactStorageLimit = 20;
 
     @Builder.Default
     @Column(name = "ai_usage_limit", nullable = false)
-    private long aiUsageLimit = 50L;
+    private long aiUsageLimit = 1_000L;
 
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;

@@ -9,10 +9,10 @@ import java.math.BigDecimal;
 @Builder
 @Schema(description = "매니저 사용량 및 한도 응답")
 public record ManagerUsageResponse(
-        @Schema(description = "AI 사용량(1 = 0.0001 USD)", example = "12.5")
+        @Schema(description = "이번 주 AI 사용량(1 = 0.0001 USD)", example = "12.5")
         BigDecimal aiUsage,
 
-        @Schema(description = "AI 사용량 한도(1 = 0.0001 USD)", example = "50")
+        @Schema(description = "AI 사용량 한도(1 = 0.0001 USD)", example = "500000")
         long aiUsageLimit,
 
         @Schema(description = "현재 저장된 문의 개수", example = "12")
