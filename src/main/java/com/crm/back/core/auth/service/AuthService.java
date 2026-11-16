@@ -39,18 +39,8 @@ public class AuthService {
         GoogleUserInfo userInfo = googleOAuthClient.getGoogleUserInfo(tokenResponse.getAccessToken());
         Member member = authCommandAdapter.findOrCreateMember(userInfo);
 
-        String accessToken = jwtProvider.generateAccessToken(member);
-        String refreshToken = jwtProvider.generateRefreshToken(member);
-
-        LocalDateTime expiryDate = LocalDateTime.now().plusSeconds(jwtProvider.getRefreshTokenExpiration() / 1000);
-        authCommandAdapter.saveOrUpdateRefreshToken(member, refreshToken, expiryDate);
-
         log.info("Google 로그인 성공 - 회원: {} ({})", member.getName(), member.getEmail());
-        return AuthResult.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .user(UserResponse.from(member))
-                .build();
+        return createAuthResult(member);
     }
 
     @Transactional
@@ -87,6 +77,20 @@ public class AuthService {
 
     public UserResponse getCurrentUser(UUID memberId) {
         return UserResponse.from(authQueryAdapter.findMember(memberId));
+    }
+
+    private AuthResult createAuthResult(Member member) {
+        String accessToken = jwtProvider.generateAccessToken(member);
+        String refreshToken = jwtProvider.generateRefreshToken(member);
+        LocalDateTime expiryDate = LocalDateTime.now()
+                .plusSeconds(jwtProvider.getRefreshTokenExpiration() / 1000);
+        authCommandAdapter.saveOrUpdateRefreshToken(member, refreshToken, expiryDate);
+
+        return AuthResult.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .user(UserResponse.from(member))
+                .build();
     }
 
     @Transactional

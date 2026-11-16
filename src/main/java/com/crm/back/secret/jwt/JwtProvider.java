@@ -24,6 +24,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class JwtProvider {
 
+    private static final long GMAIL_OAUTH_STATE_EXPIRATION = 10 * 60 * 1000L;
+
     private final JwtProperties properties;
 
     @Getter
@@ -61,6 +63,32 @@ public class JwtProvider {
                 .expiration(expiry)
                 .signWith(key)
                 .compact();
+    }
+
+    public String generateGmailOAuthState() {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + GMAIL_OAUTH_STATE_EXPIRATION);
+
+        return Jwts.builder()
+                .subject(UUID.randomUUID().toString())
+                .claim("type", "gmail_oauth_state")
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(key)
+                .compact();
+    }
+
+    public void validateGmailOAuthState(String state) {
+        try {
+            Claims claims = parseClaims(state);
+            boolean valid = "gmail_oauth_state".equals(claims.get("type", String.class));
+
+            if (!valid) {
+                throw new OAuthException("유효하지 않은 Gmail OAuth state입니다.");
+            }
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new OAuthException("만료되었거나 유효하지 않은 Gmail OAuth state입니다.", e);
+        }
     }
 
     public void validRefreshToken(String refreshTokenValue) {

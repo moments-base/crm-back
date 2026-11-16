@@ -7,6 +7,7 @@ import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.MemberEntitlement;
 import com.crm.back.data.entity.basic.RefreshToken;
 import com.crm.back.data.entity.basic.Role;
+import com.crm.back.data.repository.auth.GmailCredentialRepository;
 import com.crm.back.data.repository.basic.MemberEntitlementRepository;
 import com.crm.back.data.repository.basic.MemberRepository;
 import com.crm.back.data.repository.basic.RefreshTokenRepository;
@@ -21,6 +22,7 @@ public class AuthCommandAdapter {
     private final MemberRepository memberRepository;
     private final MemberEntitlementRepository memberEntitlementRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final GmailCredentialRepository gmailCredentialRepository;
 
     public void expired(RefreshToken refreshToken) {
         refreshTokenRepository.delete(refreshToken);
@@ -35,6 +37,7 @@ public class AuthCommandAdapter {
     public void deleteMember(Member member) {
         refreshTokenRepository.findByMember(member)
                 .ifPresent(refreshTokenRepository::delete);
+        gmailCredentialRepository.deleteByMemberId(member.getId());
         memberRepository.delete(member);
     }
 
