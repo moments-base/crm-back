@@ -1,0 +1,44 @@
+package com.crm.back.core.mail.adapter;
+
+import com.crm.back.config.annotation.QueryAdapter;
+import com.crm.back.config.exception.EntityNotFoundException;
+import com.crm.back.config.exception.OAuthException;
+import com.crm.back.data.entity.auth.GmailCredential;
+import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.mail.ScheduledMail;
+import com.crm.back.data.entity.mail.ScheduledMailStatus;
+import com.crm.back.data.repository.auth.GmailCredentialRepository;
+import com.crm.back.data.repository.basic.MemberRepository;
+import com.crm.back.data.repository.mail.ScheduledMailRepository;
+import lombok.RequiredArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@QueryAdapter
+@RequiredArgsConstructor
+public class MailQueryAdapter {
+
+    private final GmailCredentialRepository gmailCredentialRepository;
+    private final MemberRepository memberRepository;
+    private final ScheduledMailRepository scheduledMailRepository;
+
+    public GmailCredential findGmailCredential(UUID memberId) {
+        return gmailCredentialRepository.findByMemberId(memberId)
+                .orElseThrow(() -> new OAuthException("Gmail 연동이 필요합니다."));
+    }
+
+    public Member findMember(UUID memberId) {
+        return memberRepository.findById(memberId)
+                .orElseThrow(() -> new EntityNotFoundException("회원을 찾을 수 없습니다."));
+    }
+
+    public List<ScheduledMail> findDueScheduledMails() {
+        return scheduledMailRepository
+                .findTop100ByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAsc(
+                        ScheduledMailStatus.PENDING,
+                        LocalDateTime.now()
+                );
+    }
+}

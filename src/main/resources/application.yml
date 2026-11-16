@@ -36,6 +36,7 @@ oauth2:
     client-id: ${GOOGLE_CLIENT_ID}
     client-secret: ${GOOGLE_CLIENT_SECRET}
     redirect-uri: ${GOOGLE_REDIRECT_URI}
+    gmail-redirect-uri: ${GOOGLE_GMAIL_REDIRECT_URI:https://nnniadchbjgbkcfinflgonbjjjajdgip.chromiumapp.org/}
 
 jwt:
   secret: ${JWT_SECRET}
@@ -48,6 +49,8 @@ auth:
 
 mail:
   url: ${BACKEND_URL}
+  schedule:
+    poll-interval-ms: ${MAIL_SCHEDULE_POLL_INTERVAL_MS:60000}
 
 openai:
   api-key: ${OPENAI_API_KEY:}
