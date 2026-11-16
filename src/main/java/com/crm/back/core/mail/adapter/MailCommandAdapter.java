@@ -43,9 +43,8 @@ public class MailCommandAdapter {
         return false;
     }
 
-    public void markSent(ScheduledMail scheduledMail) {
-        scheduledMail.markSent();
-        scheduledMailRepository.save(scheduledMail);
+    public void delete(ScheduledMail scheduledMail) {
+        scheduledMailRepository.deleteById(scheduledMail.getId());
     }
 
     public void markFailed(ScheduledMail scheduledMail, String failureMessage) {

@@ -26,11 +26,13 @@ public class ScheduledMailJob {
 
             try {
                 mailService.sendScheduled(scheduledMail);
-                mailCommandAdapter.markSent(scheduledMail);
             } catch (Exception e) {
                 log.warn("예약 메일 전송 실패 - scheduledMailId={}", scheduledMail.getId(), e);
                 mailCommandAdapter.markFailed(scheduledMail, e.getMessage());
+                continue;
             }
+
+            mailCommandAdapter.delete(scheduledMail);
         }
     }
 }
