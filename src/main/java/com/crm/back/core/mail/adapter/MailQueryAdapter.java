@@ -5,10 +5,12 @@ import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.OAuthException;
 import com.crm.back.data.entity.auth.GmailCredential;
 import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.mail.Mail;
 import com.crm.back.data.entity.mail.ScheduledMail;
 import com.crm.back.data.entity.mail.ScheduledMailStatus;
 import com.crm.back.data.repository.auth.GmailCredentialRepository;
 import com.crm.back.data.repository.basic.MemberRepository;
+import com.crm.back.data.repository.mail.MailRepository;
 import com.crm.back.data.repository.mail.ScheduledMailRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -23,6 +25,7 @@ public class MailQueryAdapter {
     private final GmailCredentialRepository gmailCredentialRepository;
     private final MemberRepository memberRepository;
     private final ScheduledMailRepository scheduledMailRepository;
+    private final MailRepository mailRepository;
 
     public GmailCredential findGmailCredential(UUID memberId) {
         return gmailCredentialRepository.findByMemberId(memberId)
@@ -32,6 +35,15 @@ public class MailQueryAdapter {
     public Member findMember(UUID memberId) {
         return memberRepository.findById(memberId)
                 .orElseThrow(() -> new EntityNotFoundException("회원을 찾을 수 없습니다."));
+    }
+
+    public List<Mail> findSentMails(UUID memberId) {
+        return mailRepository.findAllByCampaign_Member_IdOrderByCreatedAtDesc(memberId);
+    }
+
+    public Mail findMailByTrackingId(UUID trackingId) {
+        return mailRepository.findByTrackingId(trackingId)
+                .orElseThrow(() -> new EntityNotFoundException("메일을 찾을 수 없습니다."));
     }
 
     public List<ScheduledMail> findDueScheduledMails() {

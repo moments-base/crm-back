@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 public interface GmailApiFeignClient {
 
     @PostMapping("/gmail/v1/users/me/messages/send")
-    void send(
+    GmailMessageResponse send(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @RequestBody GmailMessageRequest request
     );

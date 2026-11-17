@@ -7,6 +7,7 @@ import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 @Slf4j
 @Component
@@ -15,12 +16,16 @@ public class GmailClient {
 
     private final GmailApiFeignClient gmailApiFeignClient;
 
-    public void send(String accessToken, String rawMessage) {
+    public String send(String accessToken, String rawMessage) {
         try {
-            gmailApiFeignClient.send(
+            GmailMessageResponse response = gmailApiFeignClient.send(
                     "Bearer " + accessToken,
                     new GmailMessageRequest(rawMessage)
             );
+            if (response == null || !StringUtils.hasText(response.id())) {
+                throw new MailSendException("Gmail 메일 전송 응답에 메시지 ID가 없습니다.");
+            }
+            return response.id();
         } catch (FeignException e) {
             log.warn("Gmail API 메일 전송 실패: HTTP {}", e.status());
 
