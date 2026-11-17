@@ -8,12 +8,17 @@ import com.crm.back.core.mail.adapter.MailCommandAdapter;
 import com.crm.back.core.mail.adapter.MailQueryAdapter;
 import com.crm.back.core.mail.client.GmailClient;
 import com.crm.back.core.mail.controller.dto.MailSendRequest;
+import com.crm.back.core.mail.controller.dto.MailResponse;
 import com.crm.back.data.entity.auth.GmailCredential;
 import com.crm.back.data.entity.basic.Member;
+import com.crm.back.data.entity.mail.MailCampaign;
 import com.crm.back.data.entity.mail.ScheduledMail;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -27,6 +32,22 @@ public class MailService {
     private final GmailClient gmailClient;
     private final GmailMimeMessageFactory mimeMessageFactory;
 
+    @Value("${mail.url}")
+    private String mailBaseUrl;
+
+    @Transactional(readOnly = true)
+    public List<MailResponse> getSentMails(UUID memberId) {
+        return mailQueryAdapter.findSentMails(memberId).stream()
+                .map(MailResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public void recordView(UUID trackingId) {
+        mailQueryAdapter.findMailByTrackingId(trackingId).view();
+    }
+
+    @Transactional
     public void send(UUID memberId, MailSendRequest request) {
         if (request.scheduledAt() != null) {
             schedule(memberId, request);
@@ -36,6 +57,7 @@ public class MailService {
         sendNow(memberId, request);
     }
 
+    @Transactional
     public void sendScheduled(ScheduledMail scheduledMail) {
         MailSendRequest request = new MailSendRequest(
                 scheduledMail.getToRecipients(),
@@ -56,10 +78,16 @@ public class MailService {
 
     private void sendNow(UUID memberId, MailSendRequest request) {
         GmailCredential credential = getAvailableCredential(memberId);
+        Member member = mailQueryAdapter.findMember(memberId);
+        MailCampaign campaign = mailCommandAdapter.createCampaign(member, request);
 
         for (String recipient : request.to()) {
-            String rawMessage = mimeMessageFactory.create(recipient, request);
-            gmailClient.send(credential.getAccessToken(), rawMessage);
+            UUID trackingId = UUID.randomUUID();
+            String trackingUrl = mailBaseUrl.replaceAll("/+$", "")
+                    + "/api/mails/view?trackingId=" + trackingId;
+            String rawMessage = mimeMessageFactory.create(recipient, request, trackingUrl);
+            String messageId = gmailClient.send(credential.getAccessToken(), rawMessage);
+            mailCommandAdapter.recordSentMail(campaign, messageId, recipient, trackingId);
         }
     }
 

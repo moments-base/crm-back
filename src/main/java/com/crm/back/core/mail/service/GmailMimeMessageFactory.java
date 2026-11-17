@@ -10,7 +10,7 @@ import java.util.List;
 @Component
 public class GmailMimeMessageFactory {
 
-    public String create(String recipient, MailSendRequest request) {
+    public String create(String recipient, MailSendRequest request, String trackingUrl) {
         validateHeaderValue(recipient);
         validateHeaderValue(request.subject());
         validateAddresses(request.cc());
@@ -25,8 +25,14 @@ public class GmailMimeMessageFactory {
         appendHeader(message, "Content-Type", "text/html; charset=UTF-8");
         appendHeader(message, "Content-Transfer-Encoding", "base64");
         message.append("\r\n");
+        String html = renderLineBreaks(request.bodyHtml());
+        String pixel = "<img src=\"" + trackingUrl + "\" width=\"1\" height=\"1\" alt=\"\">";
+        int bodyEnd = html.toLowerCase(java.util.Locale.ROOT).lastIndexOf("</body>");
+        html = bodyEnd >= 0
+                ? html.substring(0, bodyEnd) + pixel + html.substring(bodyEnd)
+                : html + pixel;
         message.append(Base64.getMimeEncoder(76, "\r\n".getBytes(StandardCharsets.US_ASCII))
-                .encodeToString(request.bodyHtml().getBytes(StandardCharsets.UTF_8)));
+                .encodeToString(html.getBytes(StandardCharsets.UTF_8)));
 
         return Base64.getUrlEncoder()
                 .withoutPadding()
@@ -48,6 +54,58 @@ public class GmailMimeMessageFactory {
         String encoded = Base64.getEncoder()
                 .encodeToString(subject.getBytes(StandardCharsets.UTF_8));
         return "=?UTF-8?B?" + encoded + "?=";
+    }
+
+    private String renderLineBreaks(String html) {
+        StringBuilder rendered = new StringBuilder(html.length());
+        int position = 0;
+
+        while (position < html.length()) {
+            int tagStart = html.indexOf('<', position);
+            if (tagStart < 0) {
+                appendText(rendered, html.substring(position));
+                break;
+            }
+
+            appendText(rendered, html.substring(position, tagStart));
+            int tagEnd = findTagEnd(html, tagStart);
+            if (tagEnd < 0) {
+                appendText(rendered, html.substring(tagStart));
+                break;
+            }
+
+            rendered.append(html, tagStart, tagEnd + 1);
+            position = tagEnd + 1;
+        }
+
+        return rendered.toString();
+    }
+
+    private int findTagEnd(String html, int tagStart) {
+        char quote = 0;
+        for (int i = tagStart + 1; i < html.length(); i++) {
+            char current = html.charAt(i);
+            if (quote != 0) {
+                if (current == quote) {
+                    quote = 0;
+                }
+            } else if (current == '\'' || current == '"') {
+                quote = current;
+            } else if (current == '>') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void appendText(StringBuilder rendered, String text) {
+        if (text.isBlank()) {
+            rendered.append(text);
+            return;
+        }
+        rendered.append(text.replace("\r\n", "\n")
+                .replace('\r', '\n')
+                .replace("\n", "<br>"));
     }
 
     private void validateAddresses(List<String> addresses) {
