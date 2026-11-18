@@ -3,13 +3,16 @@ package com.crm.back.core.mail.adapter;
 import com.crm.back.config.annotation.QueryAdapter;
 import com.crm.back.config.exception.EntityNotFoundException;
 import com.crm.back.config.exception.OAuthException;
+import com.crm.back.config.exception.PaymentRequiredException;
 import com.crm.back.data.entity.auth.GmailCredential;
 import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.mail.Mail;
+import com.crm.back.data.entity.mail.MailEntitlement;
 import com.crm.back.data.entity.mail.ScheduledMail;
 import com.crm.back.data.entity.mail.ScheduledMailStatus;
 import com.crm.back.data.repository.auth.GmailCredentialRepository;
 import com.crm.back.data.repository.basic.MemberRepository;
+import com.crm.back.data.repository.mail.MailEntitlementRepository;
 import com.crm.back.data.repository.mail.MailRepository;
 import com.crm.back.data.repository.mail.ScheduledMailRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +29,7 @@ public class MailQueryAdapter {
     private final MemberRepository memberRepository;
     private final ScheduledMailRepository scheduledMailRepository;
     private final MailRepository mailRepository;
+    private final MailEntitlementRepository mailEntitlementRepository;
 
     public GmailCredential findGmailCredential(UUID memberId) {
         return gmailCredentialRepository.findByMemberId(memberId)
@@ -44,6 +48,22 @@ public class MailQueryAdapter {
     public Mail findMailByTrackingId(UUID trackingId) {
         return mailRepository.findByTrackingId(trackingId)
                 .orElseThrow(() -> new EntityNotFoundException("메일을 찾을 수 없습니다."));
+    }
+
+    public MailEntitlement findMailEntitlement(UUID memberId) {
+        return mailEntitlementRepository.findByMemberId(memberId)
+                .orElseThrow(() -> new PaymentRequiredException("이메일 전송 이용권이 없습니다."));
+    }
+
+    public MailEntitlement lockMailEntitlement(UUID memberId) {
+        return mailEntitlementRepository.findByMemberIdForUpdate(memberId)
+                .orElseThrow(() -> new PaymentRequiredException("이메일 전송 이용권이 없습니다."));
+    }
+
+    public long countSentMails(UUID memberId, LocalDateTime start, LocalDateTime end) {
+        return mailRepository.countByCampaign_Member_IdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+                memberId, start, end
+        );
     }
 
     public List<ScheduledMail> findDueScheduledMails() {
