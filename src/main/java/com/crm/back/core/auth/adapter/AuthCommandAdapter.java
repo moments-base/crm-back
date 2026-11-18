@@ -7,10 +7,12 @@ import com.crm.back.data.entity.basic.Member;
 import com.crm.back.data.entity.basic.MemberEntitlement;
 import com.crm.back.data.entity.basic.RefreshToken;
 import com.crm.back.data.entity.basic.Role;
+import com.crm.back.data.entity.mail.MailEntitlement;
 import com.crm.back.data.repository.auth.GmailCredentialRepository;
 import com.crm.back.data.repository.basic.MemberEntitlementRepository;
 import com.crm.back.data.repository.basic.MemberRepository;
 import com.crm.back.data.repository.basic.RefreshTokenRepository;
+import com.crm.back.data.repository.mail.MailEntitlementRepository;
 import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDateTime;
@@ -23,6 +25,7 @@ public class AuthCommandAdapter {
     private final MemberEntitlementRepository memberEntitlementRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final GmailCredentialRepository gmailCredentialRepository;
+    private final MailEntitlementRepository mailEntitlementRepository;
 
     public void expired(RefreshToken refreshToken) {
         refreshTokenRepository.delete(refreshToken);
@@ -77,6 +80,13 @@ public class AuthCommandAdapter {
                             .member(savedMember)
                             .build();
                     memberEntitlementRepository.save(entitlement);
+
+                    LocalDateTime now = LocalDateTime.now();
+                    mailEntitlementRepository.save(MailEntitlement.builder()
+                            .member(savedMember)
+                            .startsAt(now)
+                            .expiresAt(now.plusDays(7))
+                            .build());
 
                     return savedMember;
                 });
