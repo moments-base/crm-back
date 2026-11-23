@@ -8,6 +8,7 @@ public record MailCampaignStats(
         String title,
         String content,
         LocalDateTime createdAt,
+        LocalDateTime sentAt,
         long sentCount,
         long trackedCount,
         long openedCount

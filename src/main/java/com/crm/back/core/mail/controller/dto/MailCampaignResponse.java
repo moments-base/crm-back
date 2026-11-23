@@ -13,6 +13,8 @@ public record MailCampaignResponse(
         @Schema(description = "발송한 메일 본문 HTML")
         String content,
         LocalDateTime createdAt,
+        @Schema(description = "마지막으로 성공한 메일 발송 시각. 발송된 메일이 없으면 null")
+        LocalDateTime sentAt,
         long sentCount,
         long trackedCount,
         @Schema(description = "한 번 이상 열람된 메일의 개수")
@@ -24,6 +26,7 @@ public record MailCampaignResponse(
                 stats.title(),
                 stats.content(),
                 stats.createdAt(),
+                stats.sentAt(),
                 stats.sentCount(),
                 stats.trackedCount(),
                 stats.openedCount()

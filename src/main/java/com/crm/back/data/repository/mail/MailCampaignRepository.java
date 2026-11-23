@@ -16,6 +16,7 @@ public interface MailCampaignRepository extends JpaRepository<MailCampaign, UUID
                 campaign.title,
                 campaign.content,
                 campaign.createdAt,
+                max(mail.createdAt),
                 count(mail.id),
                 count(case when mail.trackingId is not null then mail.id end),
                 count(case when mail.viewCount > 0 then mail.id end)
