@@ -28,7 +28,7 @@ public class Mail extends BaseEntity {
     @Column(updatable = false, nullable = false, length = 255)
     private String id;
 
-    @Column(name = "tracking_id", nullable = false, unique = true, updatable = false)
+    @Column(name = "tracking_id", unique = true, updatable = false)
     private UUID trackingId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

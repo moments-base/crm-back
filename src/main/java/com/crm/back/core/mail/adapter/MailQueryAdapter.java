@@ -13,6 +13,8 @@ import com.crm.back.data.entity.mail.ScheduledMailStatus;
 import com.crm.back.data.repository.auth.GmailCredentialRepository;
 import com.crm.back.data.repository.basic.MemberRepository;
 import com.crm.back.data.repository.mail.MailEntitlementRepository;
+import com.crm.back.data.repository.mail.MailCampaignRepository;
+import com.crm.back.data.repository.mail.MailCampaignStats;
 import com.crm.back.data.repository.mail.MailRepository;
 import com.crm.back.data.repository.mail.ScheduledMailRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ public class MailQueryAdapter {
     private final ScheduledMailRepository scheduledMailRepository;
     private final MailRepository mailRepository;
     private final MailEntitlementRepository mailEntitlementRepository;
+    private final MailCampaignRepository mailCampaignRepository;
 
     public GmailCredential findGmailCredential(UUID memberId) {
         return gmailCredentialRepository.findByMemberId(memberId)
@@ -43,6 +46,10 @@ public class MailQueryAdapter {
 
     public List<Mail> findSentMails(UUID memberId) {
         return mailRepository.findAllByCampaign_Member_IdOrderByCreatedAtDesc(memberId);
+    }
+
+    public List<MailCampaignStats> findCampaignStats(UUID memberId) {
+        return mailCampaignRepository.findStatsByMemberId(memberId);
     }
 
     public Mail findMailByTrackingId(UUID trackingId) {

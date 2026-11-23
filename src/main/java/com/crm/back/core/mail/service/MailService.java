@@ -11,6 +11,7 @@ import com.crm.back.core.mail.adapter.MailCommandAdapter;
 import com.crm.back.core.mail.adapter.MailQueryAdapter;
 import com.crm.back.core.mail.client.GmailClient;
 import com.crm.back.core.mail.controller.dto.MailResponse;
+import com.crm.back.core.mail.controller.dto.MailCampaignResponse;
 import com.crm.back.core.mail.controller.dto.MailSendRequest;
 import com.crm.back.data.entity.auth.GmailCredential;
 import com.crm.back.data.entity.basic.Member;
@@ -47,6 +48,13 @@ public class MailService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<MailCampaignResponse> getCampaigns(UUID memberId) {
+        return mailQueryAdapter.findCampaignStats(memberId).stream()
+                .map(MailCampaignResponse::from)
+                .toList();
+    }
+
     @Transactional
     public void recordView(UUID trackingId) {
         mailQueryAdapter.findMailByTrackingId(trackingId).view();
@@ -74,7 +82,8 @@ public class MailService {
                 scheduledMail.getBccRecipients(),
                 scheduledMail.getSubject(),
                 scheduledMail.getBodyHtml(),
-                null
+                null,
+                scheduledMail.isTrackingEnabled()
         );
         sendNow(scheduledMail.getMember().getId(), request);
     }
@@ -105,8 +114,8 @@ public class MailService {
 
         for (String recipient : request.to()) {
             requireActiveEntitlement(entitlement);
-            UUID trackingId = UUID.randomUUID();
-            String trackingUrl = mailBaseUrl.replaceAll("/+$", "")
+            UUID trackingId = request.isTrackingEnabled() ? UUID.randomUUID() : null;
+            String trackingUrl = trackingId == null ? null : mailBaseUrl.replaceAll("/+$", "")
                     + "/api/mails/view?trackingId=" + trackingId;
             String rawMessage = mimeMessageFactory.create(recipient, request, trackingUrl);
             String messageId = gmailClient.send(credential.getAccessToken(), rawMessage);

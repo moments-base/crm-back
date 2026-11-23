@@ -53,6 +53,7 @@ public class MailCommandAdapter {
                 .subject(request.subject())
                 .bodyHtml(request.bodyHtml())
                 .scheduledAt(request.scheduledAt())
+                .trackingEnabled(request.isTrackingEnabled())
                 .status(ScheduledMailStatus.PENDING)
                 .build();
         scheduledMailRepository.save(scheduledMail);
