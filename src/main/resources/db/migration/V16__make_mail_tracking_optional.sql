@@ -1,0 +1,4 @@
+ALTER TABLE mails ALTER COLUMN tracking_id DROP NOT NULL;
+
+ALTER TABLE scheduled_mails
+    ADD COLUMN tracking_enabled BOOLEAN NOT NULL DEFAULT TRUE;

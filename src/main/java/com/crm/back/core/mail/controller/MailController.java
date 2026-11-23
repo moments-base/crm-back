@@ -1,6 +1,7 @@
 package com.crm.back.core.mail.controller;
 
 import com.crm.back.core.mail.controller.dto.MailResponse;
+import com.crm.back.core.mail.controller.dto.MailCampaignResponse;
 import com.crm.back.core.mail.controller.dto.MailSendRequest;
 import com.crm.back.core.mail.service.MailService;
 import com.crm.back.secret.AuthMember;
@@ -40,6 +41,14 @@ public class MailController {
             @AuthMember AuthMemberData member
     ) {
         return ResponseEntity.ok(mailService.getSentMails(member.id()));
+    }
+
+    @Operation(summary = "내 메일 캠페인별 발송 및 열람 통계 조회")
+    @GetMapping("/campaigns")
+    public ResponseEntity<List<MailCampaignResponse>> getCampaigns(
+            @AuthMember AuthMemberData member
+    ) {
+        return ResponseEntity.ok(mailService.getCampaigns(member.id()));
     }
 
     @Operation(summary = "Gmail 메일 개별 전송")

@@ -63,6 +63,10 @@ public class ScheduledMail extends BaseEntity {
     @Column(name = "scheduled_at", nullable = false)
     private LocalDateTime scheduledAt;
 
+    @Builder.Default
+    @Column(name = "tracking_enabled", nullable = false)
+    private boolean trackingEnabled = true;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ScheduledMailStatus status;

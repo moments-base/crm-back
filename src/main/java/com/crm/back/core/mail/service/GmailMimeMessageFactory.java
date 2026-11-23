@@ -26,11 +26,13 @@ public class GmailMimeMessageFactory {
         appendHeader(message, "Content-Transfer-Encoding", "base64");
         message.append("\r\n");
         String html = renderLineBreaks(request.bodyHtml());
-        String pixel = "<img src=\"" + trackingUrl + "\" width=\"1\" height=\"1\" alt=\"\">";
-        int bodyEnd = html.toLowerCase(java.util.Locale.ROOT).lastIndexOf("</body>");
-        html = bodyEnd >= 0
-                ? html.substring(0, bodyEnd) + pixel + html.substring(bodyEnd)
-                : html + pixel;
+        if (trackingUrl != null) {
+            String pixel = "<img src=\"" + trackingUrl + "\" width=\"1\" height=\"1\" alt=\"\">";
+            int bodyEnd = html.toLowerCase(java.util.Locale.ROOT).lastIndexOf("</body>");
+            html = bodyEnd >= 0
+                    ? html.substring(0, bodyEnd) + pixel + html.substring(bodyEnd)
+                    : html + pixel;
+        }
         message.append(Base64.getMimeEncoder(76, "\r\n".getBytes(StandardCharsets.US_ASCII))
                 .encodeToString(html.getBytes(StandardCharsets.UTF_8)));
 

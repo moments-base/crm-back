@@ -31,6 +31,12 @@ public record MailSendRequest(
 
         @Future(message = "예약 시각은 현재보다 이후여야 합니다.")
         @Schema(description = "예약 전송 시각. null이면 즉시 전송합니다.")
-        LocalDateTime scheduledAt
+        LocalDateTime scheduledAt,
+
+        @Schema(description = "메일 열람 추적 활성화. 생략하면 활성화합니다.", defaultValue = "true")
+        Boolean trackingEnabled
 ) {
+    public boolean isTrackingEnabled() {
+        return trackingEnabled == null || trackingEnabled;
+    }
 }
